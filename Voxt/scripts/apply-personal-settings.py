@@ -55,10 +55,10 @@ models["keepLoaded"] = "quit"
 faster = models.setdefault("faster", {})
 faster["asr.accurate"] = True
 
-# Tune transcribe for push-to-talk, spacing, and light proofreading with self-correction.
+# Tune transcribe for tap-to-start/stop, spacing, and light proofreading with self-correction.
 features = settings.setdefault("features", {})
 transcribe = features.setdefault("transcribe", {})
-transcribe["hotkeys"] = [{"keys": "RightOption", "trigger": "long"}]
+transcribe["hotkeys"] = [{"keys": "RightOption", "trigger": "tap"}]
 transcribe["asr"] = "asr.accurate"
 transcribe["llm"] = "deepseek"
 transcribe["enhance"] = True
