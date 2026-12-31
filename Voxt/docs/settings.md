@@ -435,6 +435,7 @@ to Pat. The saved name stays in the meeting.
 | `dictionary.notes` | string | `""` | The personal dictionary: Markdown sent to the language model of the three features |
 | `dictionary.notesOff` | bool | `false` | Keep the personal dictionary out of the prompt |
 | `dictionary.learn` | bool | `true` (off when kept from before settings version 7) | Learn from my fixes. Close spelling corrections to mixed-case names such as WeChat become terms, with the original spelling as an alias. Delete the learned term to undo and keep future matches for review in this profile. Other corrections wait as suggestions |
+| `dictionary.autoLearnAll` | bool | `false` | Save all valid post-paste manual corrections directly into the dictionary (or merge a new alias into an existing entry) instead of holding them as suggestions |
 
 ### App enhancement (App enhancement page)
 

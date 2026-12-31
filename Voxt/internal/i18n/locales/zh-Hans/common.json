@@ -603,5 +603,6 @@
   "Enrolled %d voice sample": "已录入 %d 条声纹样本",
   "Enrolled %d voice samples": "已录入 %d 条声纹样本",
   "Typeless": "Typeless",
-  "Theme: Typeless": "主题：Typeless"
+  "Theme: Typeless": "主题：Typeless",
+  "Added to dictionary: %s": "已自动加入词典：%s"
 }

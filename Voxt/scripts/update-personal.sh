@@ -109,10 +109,10 @@ if [[ "$REBUILD_NATIVE" -eq 1 || ! -x "$OMNI_BIN/tinyasr_server" ]]; then
 fi
 
 echo "==> Running verification tests..."
-go test ./internal/models/... ./internal/settings/... ./internal/voiceprint/...
+go test ./internal/models/... ./internal/settings/... ./internal/voiceprint/... ./internal/learn/...
 go test ./internal/omni -run 'TestTinyASR'
 go test ./internal/session -run 'TestVoiceprint'
-go test ./app -run 'TestTypeless|TestVoiceprint|TestTinyASR|TestOverlay|TestAppearance'
+go test ./app -run 'TestTypeless|TestVoiceprint|TestTinyASR|TestOverlay|TestAppearance|TestLearn'
 
 echo "==> Building Voxt.app..."
 go tool mygo build

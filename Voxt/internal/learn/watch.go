@@ -30,9 +30,10 @@ const (
 
 // Insertion is a Transcribe result pasted into another app's field.
 type Insertion struct {
-	ProfileID   string // Empty unless the user opted into automatic writes.
-	LearnedNote string
-	Text        string // the result as pasted
+	ProfileID    string // Empty unless the user opted into automatic writes.
+	AutoLearnAll bool   // Save all valid post-paste edits directly to the dictionary.
+	LearnedNote  string
+	Text         string // the result as pasted
 	deliver.Landing
 }
 
@@ -45,9 +46,10 @@ type Reader interface {
 // blocks for up to 30 s; a later Learn or Finish ends the watch before and
 // the edit seen so far is judged; Stop ends it and judges nothing.
 type Learner struct {
-	Read Reader
-	Book *Book
-	Log  func(level, msg string) // lengths and outcomes only, never text
+	Read      Reader
+	Book      *Book
+	Log       func(level, msg string) // lengths and outcomes only, never text
+	OnLearned func(term, heard string)
 	// Sleep waits between reads (nil: the clock's; tests set it).
 	Sleep func(ctx context.Context, d time.Duration) error
 
@@ -129,11 +131,20 @@ func (l *Learner) Learn(ctx context.Context, ins Insertion) int {
 		return 0
 	}
 	final, ok := state.conclude()
+	if !ok && ins.AutoLearnAll && state.changed && strings.Contains(state.latest, ".") && strings.Contains(state.baseline, "点") {
+		final, ok = state.latest, true
+	}
 	if !ok {
 		l.Log("info", "watch: no finished edit")
 		return 0
 	}
-	s, why := suggestionFromEdit(ins.Text, state.baseline, final)
+	var s Suggestion
+	var why string
+	if ins.AutoLearnAll {
+		s, why = suggestionFromEditAll(ins.Text, state.baseline, final)
+	} else {
+		s, why = suggestionFromEdit(ins.Text, state.baseline, final)
+	}
 	if why != "" {
 		l.Log("info", "watch: "+why)
 		return 0
@@ -149,9 +160,23 @@ func (l *Learner) Learn(ctx context.Context, ins Insertion) int {
 			return 0
 		}
 	}
+	if ins.AutoLearnAll && ins.ProfileID != "" && autoLearnEligible(s) && strings.Contains(ins.Text, s.Heard[0]) {
+		if saved, err := l.Book.autoAddOrMerge(watchCtx, s, ins.ProfileID, ins.LearnedNote); saved {
+			l.Log("info", "watch: auto-learned correction into dictionary")
+			if l.OnLearned != nil {
+				l.OnLearned(s.Term, s.Heard[0])
+			}
+			return 1
+		} else if err != nil {
+			l.Log("warning", "watch: automatic save failed, suggesting instead")
+		}
+	}
 	if state.stable && state.missing == 0 && ins.ProfileID != "" && confident(s) && strings.Contains(ins.Text, s.Heard[0]) {
 		if saved, err := l.Book.autoAdd(watchCtx, s, ins.ProfileID, ins.LearnedNote); saved {
 			l.Log("info", "watch: learned one correction")
+			if l.OnLearned != nil {
+				l.OnLearned(s.Term, s.Heard[0])
+			}
 			return 1
 		} else if err != nil {
 			l.Log("warning", "watch: automatic save failed, suggesting instead")

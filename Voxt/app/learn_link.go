@@ -31,9 +31,18 @@ type learnState struct {
 // supervisor exists.
 func (a *app) openLearner() {
 	logs := a.logs
-	a.learner = &learn.Learner{Read: session.HelperText{H: a.host.sup}, Book: a.book, Log: func(level, msg string) {
-		logs.Append(core.LogEntry{Time: time.Now(), Level: core.Severity(level), Source: learnSource, Message: msg})
-	}}
+	a.learner = &learn.Learner{
+		Read: session.HelperText{H: a.host.sup},
+		Book: a.book,
+		Log: func(level, msg string) {
+			logs.Append(core.LogEntry{Time: time.Now(), Level: core.Severity(level), Source: learnSource, Message: msg})
+		},
+		OnLearned: func(term, _ string) {
+			a.post(func() {
+				a.toast(i18n.T("Added to dictionary: %s", term))
+			})
+		},
+	}
 	a.learnCtx, a.stopLearning = context.WithCancel(context.Background())
 }
 
@@ -47,6 +56,7 @@ func (a *app) learnFromSession(s session.Snapshot) {
 	}
 	ins := learn.Insertion{Text: s.Result, Landing: *s.Landing}
 	ins.ProfileID = a.activeDictionaryProfile().ID
+	ins.AutoLearnAll = d.AutoLearnAll
 	ins.LearnedNote = i18n.T("Learned from your fixes. Delete it to undo")
 	learner, ctx := a.learner, a.learnCtx
 	go func() {

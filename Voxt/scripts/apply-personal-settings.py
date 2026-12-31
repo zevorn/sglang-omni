@@ -84,6 +84,14 @@ meeting["llm"] = "deepseek"
 app_enh = settings.setdefault("appEnhancement", {})
 app_enh["enabled"] = True
 
+history_cfg = settings.setdefault("history", {})
+history_cfg["cleanupOff"] = True
+
+dict_cfg = settings.setdefault("dictionary", {})
+dict_cfg["enabled"] = True
+dict_cfg["learn"] = True
+dict_cfg["autoLearnAll"] = True
+
 now_ms = int(time.time() * 1000)
 cur.execute(
     "UPDATE documents SET doc = ?, updated_at = ? WHERE key = 'settings:app'",
@@ -185,4 +193,34 @@ conn.commit()
 cur.execute("SELECT key, json_valid(doc) FROM documents WHERE key IN ('settings:app', 'appctx:rules')")
 for key, valid in cur.fetchall():
     print(f"{key}: json_valid={valid}")
+
+# Ensure high-frequency personal homophone aliases exist on matching dictionary terms.
+prof_row = cur.execute("SELECT id FROM dictionary_profiles WHERE active = 1 LIMIT 1").fetchone()
+if prof_row:
+    profile_id = prof_row[0]
+    alias_updates = {
+        "恺哥": ["凯哥"],
+        "刘恺": ["刘凯"],
+    }
+    for term, needed in alias_updates.items():
+        row = cur.execute(
+            "SELECT id, aliases FROM dictionary_terms WHERE profile_id = ? AND lower(term) = lower(?)",
+            (profile_id, term),
+        ).fetchone()
+        if row:
+            tid, aliases_json = row
+            aliases = json.loads(aliases_json or "[]")
+            lower_set = {a.lower() for a in aliases}
+            changed = False
+            for alias in needed:
+                if alias.lower() not in lower_set:
+                    aliases.append(alias)
+                    lower_set.add(alias.lower())
+                    changed = True
+            if changed:
+                cur.execute(
+                    "UPDATE dictionary_terms SET aliases = ?, updated_at = ? WHERE profile_id = ? AND id = ?",
+                    (json.dumps(aliases, ensure_ascii=False), now_ms, profile_id, tid),
+                )
+    conn.commit()
 conn.close()

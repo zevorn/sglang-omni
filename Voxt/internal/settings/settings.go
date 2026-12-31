@@ -305,6 +305,10 @@ type Dictionary struct {
 	// (internal/learn). On for a fresh install; a document older than
 	// version 7 left it out when off, so it stays off there (Migrate).
 	Learn bool `json:"learn"`
+	// AutoLearnAll saves every valid post-paste manual correction directly
+	// into the dictionary (or merges a new misrecognized alias into an
+	// existing entry) instead of holding non-CamelCase fixes in Suggestions.
+	AutoLearnAll bool `json:"autoLearnAll,omitempty"`
 }
 
 // Updates: what the updater offers (Settings → About → Updates). With an
