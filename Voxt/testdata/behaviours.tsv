@@ -373,3 +373,4 @@ Meeting pause and resume	L	TestResumeRestartsEveryTrackTranscription	Real BlackH
 Meeting card	L	TestMeetingOverlayCommittedSentenceReplacesPreview	A real call's 50 ms replacement timing is checked by hand only
 Meeting card	L	TestLiveCorrectionReplacesTheCommittedSentence	none
 TinyASR local CPU speech model	L	TestTinyASRUsesDedicatedServerAndContext	Real TinyASR INT4 CPU weights and tinyasr_server verified locally on Apple M5 Pro
+Owner voiceprint verification	L	TestVoiceprintRejectsNonOwnerAndAllowsOwner	Real 3D-Speaker CAM++ ONNX encoding and multi-speaker matching verified locally on Apple M5 Pro
