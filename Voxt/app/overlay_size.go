@@ -174,6 +174,7 @@ type sessionOverlayLayoutStyle struct {
 	LiveLines    bool    `json:"live_lines"`
 	HideLiveText bool    `json:"hide_live_text,omitempty"`
 	Black        bool    `json:"black,omitempty"`
+	Typeless     bool    `json:"typeless,omitempty"`
 	Dark         bool    `json:"dark,omitempty"` // note (luojiaxuan): settings.Overlay.Dark
 	ReadingFont  string  `json:"reading_font,omitempty"`
 }
@@ -210,6 +211,7 @@ func sessionOverlayLayoutFor(state *sessionOverlayViewState, input sessionOverla
 		Radius: float32(input.Overlay.Radius), Alpha: layout.FaceAlpha(input.Overlay.Opacity),
 		ReadingFont: input.Overlay.ReadingFont,
 		ShowTime:    input.Overlay.ShowTime, LiveLines: input.Overlay.LiveLines, Top: input.Overlay.Position == "top", DarkFace: input.Overlay.Dark, BlackFace: input.Overlay.Black,
+		Typeless: input.Overlay.Typeless, HideLiveText: input.Overlay.HideLiveText,
 		Reveal: input.Reveal, Measured: input.Measured, Exact: true,
 		LiveID: input.Memory.LiveID, LiveWidth: input.Memory.LiveWidth, LiveHeight: input.Memory.LiveHeight, LiveFaceW: input.Memory.LiveFaceW, StreamHeight: input.Memory.StreamHeight,
 	}
@@ -273,6 +275,18 @@ func sessionOverlayLayoutFor(state *sessionOverlayViewState, input sessionOverla
 		}
 	case ovRecording, ovWorking:
 		pill := &state.Pill
+		if input.Overlay.Typeless && input.Overlay.HideLiveText && !input.Overlay.LiveLines {
+			model.Width = typelessCapsuleW
+			model.Height = typelessCapsuleH
+			if pill.LangText != "" {
+				langW, ok := measureWidth(langText(pill.LangText))
+				model.Exact = model.Exact && ok
+				model.Width += int(math.Ceil(float64(chipW(langW)))) + 6
+			}
+			model.Radius = float32(model.Height) / 2
+			model.LiveID, model.LiveWidth = state.SessionID, model.Width
+			return model
+		}
 		if input.PreviewCard != nil {
 			configuredWidth = sessionCardConfiguredWidth(input.PreviewCard, input.WorkArea, input.Overlay.Margin)
 			if input.Overlay.LiveLines {

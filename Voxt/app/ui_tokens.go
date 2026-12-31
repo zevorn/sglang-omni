@@ -88,6 +88,30 @@ func (k *tokens) Ink(a float32) ui.Color { return k.ink.Alpha(a) }
 // Shade is a shadow's colour at opacity a, lighter in the light appearance.
 func (k *tokens) Shade(a float32) ui.Color { return k.shade.Alpha(a * k.shadeK) }
 
+// typelessBg uniquely identifies the Typeless minimalist theme in ui.Theme.
+var typelessBg = ui.Hex("#FBFBFA")
+
+func isTypelessTheme(t *ui.Theme) bool {
+	return t != nil && !t.Dark && t.Background == typelessBg
+}
+
+func makeTokensTypeless(b brand) *tokens {
+	k := &tokens{
+		ink: ui.RGB(24, 24, 27), shade: ui.RGB(0, 0, 0), shadeK: .32,
+		Bg: typelessBg, Sidebar: ui.Hex("#F4F4F5"), Pop: ui.RGBA(255, 255, 255, .98), PopWindow: ui.Hex("#FFFFFF"),
+		Raised: ui.Hex("#FFFFFF"), Subtle: ui.Hex("#FFFFFF"), NodeHover: ui.Hex("#F4F4F5"),
+		Lab: ui.Hex("#6B4FD8"), LabHover: ui.Hex("#5A3FC4"), LabButton: ui.Hex("#6B4FD8"), LabButtonHover: ui.Hex("#5C40C9"),
+		Success: ui.Hex("#16A34A"), Warning: ui.Hex("#D97706"), Danger: ui.Hex("#DC2626"), Yellow: ui.Hex("#A16207"),
+	}
+	k.PopLine, k.SubtleLine, k.Field = k.Ink(.12), k.Ink(.09), k.Shade(.18)
+	k.RowHover, k.Hover, k.Fill, k.Pressed, k.Line = k.Ink(.035), k.Ink(.055), k.Ink(.07), k.Ink(.095), k.Ink(.08)
+	k.Text, k.Text70 = k.Ink(.92), k.Ink(.68)
+	k.Text2, k.Text3 = k.Ink(.56), k.Ink(.46)
+	k.Accent, k.AccentHover, k.AccentPressed, k.OnAccent = b.accent, b.hover, b.pressed, b.on
+	k.AccentInk, k.Live, k.AccentSoft = b.ink, b.live, b.soft
+	return k
+}
+
 func makeTokens(dark bool, b brand) *tokens {
 	return makeTokensMode(dark, b, false)
 }
@@ -153,11 +177,21 @@ func cardFace(t *ui.Theme, e ui.Element, fill, line float32) ui.Element {
 const focusAlpha = .6
 
 func tok(t *ui.Theme) *tokens {
+	typeless := isTypelessTheme(t)
 	black := t.Dark && t.Background == ui.Hex("#000000")
-	defaults := paletteTokensMode("", t.Dark, black)
+	var defaults *tokens
+	if typeless {
+		defaults = typelessTokensFor("")
+	} else {
+		defaults = paletteTokensMode("", t.Dark, black)
+	}
 	accent := ui.RGB(t.Focus.R, t.Focus.G, t.Focus.B)
 	if accent != defaults.Accent && t.Focus == accent.Alpha(focusAlpha) && t.Selection == accent.Alpha(.22) {
-		defaults = makeTokensMode(t.Dark, customBrand(accent, t.Dark), black)
+		if typeless {
+			defaults = makeTokensTypeless(customBrand(accent, false))
+		} else {
+			defaults = makeTokensMode(t.Dark, customBrand(accent, t.Dark), black)
+		}
 	}
 	// A session card can tint its panel independently of the window.
 	if t.Panel != defaults.PopWindow && t.Panel.A == 255 && t.PanelBorder == defaults.PopLine {
@@ -178,6 +212,12 @@ func styleTheme(th *ui.Theme, palette string) {
 
 func styleThemeMode(th *ui.Theme, palette string, black bool) {
 	styleThemeTokens(th, paletteTokensMode(palette, th.Dark, black))
+}
+
+func styleThemeTypeless(th *ui.Theme, palette string) {
+	th.Dark = false
+	styleThemeTokens(th, typelessTokensFor(palette))
+	th.Radius = 8
 }
 
 func styleThemeTokens(th *ui.Theme, k *tokens) {

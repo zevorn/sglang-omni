@@ -62,7 +62,7 @@ func overlayPreview(c *ui.Context, state *settingsOverlayViewState, form *overla
 				ui.Box(c).Absolute().Fill().Radius(overlay.Radius).Material(glass.Blur{Radius: 8})
 				face := ui.Column(c.Key("face")).Absolute().Left(0).Top(0).Right(0).Bottom(0)
 				sessionFace(c, face, overlay.Radius, face.Animate("alpha", overlay.Alpha, previewMove), overlay.Height, &view).Children(func() {
-					look := pillLook{lines: overlay.LiveLines, font: style.ReadingFont, w: overlay.Width}
+					look := pillLook{lines: overlay.LiveLines, typeless: overlay.Typeless && overlay.HideLiveText && !overlay.LiveLines, font: style.ReadingFont, w: overlay.Width}
 					look.linesW, look.linesH = linesRoom(&view.Pill, overlay.Width, overlay.Height)
 					overlayPill(c, &view, look, nil)
 				})

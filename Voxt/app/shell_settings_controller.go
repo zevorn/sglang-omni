@@ -167,10 +167,10 @@ func (a *app) settingsChanged(old, new settings.Settings) {
 			})
 		}()
 	}
-	if old.Overlay != new.Overlay || old.Appearance.Scale != new.Appearance.Scale {
+	if old.Overlay != new.Overlay || old.Appearance.Scale != new.Appearance.Scale || old.Appearance.Theme != new.Appearance.Theme {
 		a.overlayStyleChanged()
 	}
-	if old.Appearance.Palette != new.Appearance.Palette || old.Appearance.CardTint != new.Appearance.CardTint {
+	if old.Appearance.Palette != new.Appearance.Palette || old.Appearance.CardTint != new.Appearance.CardTint || old.Appearance.Theme != new.Appearance.Theme {
 		a.invalidatePaletteOverlays()
 	}
 	if old.Appearance.Font != new.Appearance.Font {

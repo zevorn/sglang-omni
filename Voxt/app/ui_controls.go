@@ -107,7 +107,7 @@ func topBarWithMark(c *ui.Context, title, sub string, mark, trailing func()) {
 				mark()
 			}
 			ui.Text(c, title).FontSize(px(t, fsSection)).FontWeight(700).SingleLine().Ellipsis("…").MinWidth(0)
-			if sub != "" {
+			if sub != "" && !isTypelessTheme(t) {
 				// Down to the title's baseline. It gives way before the title does.
 				truncText(c, sub).Grow(1).Basis(0).FontSize(px(t, fsCaption)).TextColor(k.Text2).Padding(px(t, 2), 0, 0, 0)
 			}
@@ -216,6 +216,9 @@ func rowText(c *ui.Context) ui.Element { return ui.Column(c).Justify(ui.Center).
 // groupNote is a line under a card, for all of its rows. The column that holds both has a gap of sp2.
 func groupNote(c *ui.Context, text string) {
 	t := c.Theme()
+	if isTypelessTheme(t) && settingsSearchQuery == "" {
+		return
+	}
 	caption(c, text).TextColor(tok(t).Text3).Padding(0, px(t, sp1))
 }
 
@@ -225,7 +228,11 @@ func inGroup(c *ui.Context, row ui.Element) ui.Element {
 		return row
 	}
 	t := c.Theme()
-	row.Padding(px(t, rowPadY), px(t, rowPadX)).MinHeight(px(t, rowH))
+	padY, padX, minH := float32(rowPadY), float32(rowPadX), float32(rowH)
+	if isTypelessTheme(t) {
+		padY, padX, minH = 10, 16, 44
+	}
+	row.Padding(px(t, padY), px(t, padX)).MinHeight(px(t, minH))
 	if groupRows > 0 {
 		row.BorderWidth(hairline, 0, 0, 0).BorderColor(tok(t).Line)
 	}
@@ -252,4 +259,12 @@ func splitHelp(desc string) (under, tip string) {
 		return desc, ""
 	}
 	return "", desc
+}
+
+// splitHelpFor moves row descriptions into hover tooltips in Typeless theme.
+func splitHelpFor(t *ui.Theme, desc string) (under, tip string) {
+	if isTypelessTheme(t) {
+		return "", desc
+	}
+	return splitHelp(desc)
 }

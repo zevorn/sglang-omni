@@ -115,6 +115,7 @@ func (a *app) commands() []command {
 		{settings.ThemeDark, i18n.T("Theme: dark"), "Theme: dark"},
 		{settings.ThemeLight, i18n.T("Theme: light"), "Theme: light"},
 		{settings.ThemeTransparent, i18n.T("Theme: translucent"), "Theme: translucent"},
+		{settings.ThemeTypeless, i18n.T("Theme: Typeless"), "Theme: Typeless"},
 	} {
 		add("theme/"+th.id, look, th.title, th.en, "", a.prefs.Appearance.Theme != th.id, func() {
 			a.setTheme(th.id)

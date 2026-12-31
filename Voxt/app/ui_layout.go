@@ -80,7 +80,7 @@ func fillCard(c *ui.Context) ui.Element {
 func formRow(c *ui.Context, key, title, info string, control func()) {
 	t := c.Theme()
 	// The control goes under the name when both do not fit on a line.
-	under, tip := splitHelp(info)
+	under, tip := splitHelpFor(t, info)
 	inGroup(c, ui.Row(c.Key(key)).Wrap().GapX(px(t, sp3)).GapY(px(t, 6)).AlignItems(ui.Center)).Children(func() {
 		settingText(c, title, tip, under).Grow(1).Basis(px(t, 160)).MinWidth(px(t, 120))
 		ui.Row(c).Wrap().Gap(px(t, sp2)).AlignItems(ui.Center).Shrink(1).MinWidth(0).Children(control)

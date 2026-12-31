@@ -23,6 +23,17 @@ var defaultDarkBrand = brand{
 
 var defaultDarkTokens = makeTokens(true, defaultDarkBrand)
 var blackDarkTokens = makeTokensMode(true, defaultDarkBrand, true)
+var defaultTypelessTokens = makeTokensTypeless(brand{
+	accent: ui.Hex("#18181B"), hover: ui.Hex("#27272A"), pressed: ui.Hex("#09090B"), on: ui.Hex("#FFFFFF"),
+	ink: ui.Hex("#18181B"), live: ui.Hex("#22C55E"), soft: ui.RGBA(24, 24, 27, .09),
+})
+
+func typelessTokensFor(hex string) *tokens {
+	if hex == "" || hex == defaultPalette {
+		return defaultTypelessTokens
+	}
+	return makeTokensTypeless(customBrand(customAccent(hex, false), false))
+}
 
 func paletteTokens(hex string, dark bool) *tokens {
 	return paletteTokensMode(hex, dark, false)

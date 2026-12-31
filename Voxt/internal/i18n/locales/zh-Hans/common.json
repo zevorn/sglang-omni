@@ -601,5 +601,7 @@
   "Matched your voiceprint (score %.2f / %.2f)": "声纹匹配通过（相似度 %.2f / 阈值 %.2f）",
   "Did not match your voiceprint (score %.2f / %.2f)": "声纹不匹配（相似度 %.2f / 阈值 %.2f）",
   "Enrolled %d voice sample": "已录入 %d 条声纹样本",
-  "Enrolled %d voice samples": "已录入 %d 条声纹样本"
+  "Enrolled %d voice samples": "已录入 %d 条声纹样本",
+  "Typeless": "Typeless",
+  "Theme: Typeless": "主题：Typeless"
 }

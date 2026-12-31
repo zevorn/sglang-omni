@@ -16,7 +16,7 @@ const ovSaveDelay = 400 * time.Millisecond
 func (a *app) overlaySettingsModel() settingsOverlayViewState {
 	state := buildSettingsOverlayViewState(i18n.CurrentTranslator(), a.prefs.Overlay)
 	state.CardTint = a.prefs.Appearance.CardTint
-	state.Dark, state.Palette, state.Font = a.prefs.Overlay.Dark, a.prefs.Appearance.Palette, settings.ResolveFont(a.prefs.Appearance.Font)
+	state.Dark, state.Typeless, state.Palette, state.Font = a.prefs.Overlay.Dark, a.prefs.Appearance.Theme == settings.ThemeTypeless, a.prefs.Appearance.Palette, settings.ResolveFont(a.prefs.Appearance.Font)
 	return state
 }
 

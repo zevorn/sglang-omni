@@ -90,8 +90,9 @@ func settingsSectionIcon(id string) icons.Icon {
 func applyTheme(c *ui.Context, theme string, scale float64, palette, readingFont string) {
 	sys := c.Theme()
 	th := *sys
+	forceLight := theme == "light" || theme == "typeless"
 	forceDark := theme == "dark" || theme == "black"
-	if (theme == "light" && sys.Dark) || (forceDark && !sys.Dark) {
+	if (forceLight && sys.Dark) || (forceDark && !sys.Dark) {
 		if forceDark {
 			th = *ui.DarkTheme()
 		} else {
@@ -106,7 +107,11 @@ func applyTheme(c *ui.Context, theme string, scale float64, palette, readingFont
 		th.FontSize *= s
 		th.Spacing *= s
 	}
-	styleThemeMode(&th, palette, theme == "black")
+	if theme == "typeless" {
+		styleThemeTypeless(&th, palette)
+	} else {
+		styleThemeMode(&th, palette, theme == "black")
+	}
 	th.Font = readingFont
 	c.SetTheme(&th)
 }
@@ -233,7 +238,7 @@ func settingsNav(c *ui.Context, state settingsDialogViewState, actions settingsD
 		selected = modelsPath
 	}
 	ui.Sidebar(c.Key("settings-nav"), &selected, func() {
-		for _, group := range settingsGroups() {
+		for _, group := range settingsGroupsFor(isTypelessTheme(t)) {
 			rows := func() {
 				for _, id := range group.ids {
 					for _, section := range state.Sections {
@@ -273,6 +278,23 @@ func settingsGroups() []struct {
 	title string
 	ids   []string
 } {
+	return settingsGroupsFor(false)
+}
+
+func settingsGroupsFor(typeless bool) []struct {
+	title string
+	ids   []string
+} {
+	if typeless {
+		return []struct {
+			title string
+			ids   []string
+		}{
+			{"", []string{"general", "shortcuts", "audio", "models", "app-enhancement", "appearance", "languages"}},
+			{i18n.T("System"), []string{"privacy", "storage", "permissions", "about"}},
+			{i18n.T("More"), []string{"how-it-works", "experiments", labTasks, "sglive"}},
+		}
+	}
 	return []struct {
 		title string
 		ids   []string

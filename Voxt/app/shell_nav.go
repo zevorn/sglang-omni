@@ -320,10 +320,17 @@ func navItem(c *ui.Context, path, title string, selected bool) ui.Element {
 	side.SurfaceHover, side.SurfacePressed = k.Hover, k.Pressed
 	side.Spacing = px(t, 4)
 	c.SetTheme(&side)
-	item := ui.SidebarItem(c, path, navIcon(path).Get(selected), title).Padding(0, px(t, sp2)).Height(px(t, 26)).TextColor(k.Ink(.86))
+	itemH, padX := float32(26), float32(sp2)
+	if isTypelessTheme(t) {
+		itemH, padX = 32, 10
+	}
+	item := ui.SidebarItem(c, path, navIcon(path).Get(selected), title).Padding(0, px(t, padX)).Height(px(t, itemH)).TextColor(k.Ink(.86))
 	c.SetTheme(t)
 	if selected {
 		item.Background(k.Pressed).FontWeight(600)
+		if isTypelessTheme(t) {
+			item.Radius(px(t, 8))
+		}
 	}
 	return item
 }
@@ -335,6 +342,9 @@ func labColor(t *ui.Theme) ui.Color {
 // sidebarSearch is the sidebar's search field: it opens the palette.
 func sidebarSearch(c *ui.Context, actions navActions) {
 	t := c.Theme()
+	if isTypelessTheme(t) {
+		return
+	}
 	k := tok(t)
 	ui.Column(c).Shrink(0).Padding(0, px(t, 10), px(t, sp2)).Children(func() {
 		b := ui.ButtonBase(c.Key("nav-search")).Height(px(t, 28)).Padding(0, px(t, sp2)).Gap(px(t, 6)).Radius(px(t, 7)).

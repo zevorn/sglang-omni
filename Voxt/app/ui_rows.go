@@ -28,7 +28,7 @@ func settingText(c *ui.Context, title, tip, note string) ui.Element {
 // settingRow is a setting: its name over what it does (desc, "" for none)
 // and its control on the right (formRow in ui_layout.go).
 func settingRow(c *ui.Context, key, title, desc string, control func()) {
-	under, _ := splitHelp(desc)
+	under, _ := splitHelpFor(c.Theme(), desc)
 	if !settingsSearchShowsWith([]string{desc}, title, under) {
 		return
 	}
@@ -107,6 +107,9 @@ func navRowMark(c *ui.Context, key, title, note, value string, mark *ui.Color, o
 	t := c.Theme()
 	k := tok(t)
 	row := inGroup(c, ui.ButtonBase(c.Key(key)).Label(title).Gap(px(t, sp3)).AlignItems(ui.Center).Justify(ui.Start))
+	if isTypelessTheme(t) && note != "" {
+		row.Tooltip(note)
+	}
 	if row.Hovered() {
 		row.Background(k.RowHover)
 	}
@@ -118,7 +121,7 @@ func navRowMark(c *ui.Context, key, title, note, value string, mark *ui.Color, o
 					statusDot(c, *mark)
 				}
 			})
-			if note != "" {
+			if note != "" && !isTypelessTheme(t) {
 				settingsCaption(c, note)
 			}
 		})

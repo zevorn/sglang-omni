@@ -20,7 +20,7 @@ func OverlayDark(s Settings, systemDark bool) bool {
 		return false
 	}
 	switch s.Appearance.Theme {
-	case ThemeDark, ThemeBlack:
+	case ThemeDark, ThemeBlack, ThemeTypeless:
 		return true
 	case ThemeLight:
 		return false

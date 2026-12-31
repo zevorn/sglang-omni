@@ -114,14 +114,15 @@ func popAt(k *tokens, alpha float32) ui.Color {
 // end), moving, at phase seconds, its waveform gliding (wave, the bars at a
 // time; nil: straight from the levels), w DIPs wide.
 type pillLook struct {
-	lines  bool
-	left   bool // the row starts at the left, where the text does (Overlay.Align)
-	font   string
-	scroll *linesScroll
-	motion bool
-	phase  float64
-	wave   func(time.Time) layout.Wave
-	w      int
+	lines    bool
+	left     bool // the row starts at the left, where the text does (Overlay.Align)
+	typeless bool // compact Typeless waveform capsule mode
+	font     string
+	scroll   *linesScroll
+	motion   bool
+	phase    float64
+	wave     func(time.Time) layout.Wave
+	w        int
 	// linesW and linesH are the room of the live text in lines.
 	linesW, linesH float32
 }
@@ -144,6 +145,10 @@ func linesRoom(pill *sessionPillViewState, w, h int) (float32, float32) {
 // scrolls in the bar). The first line is reserved before speech. The thin line
 // lies on its bottom edge.
 func overlayPill(c *ui.Context, state *sessionOverlayViewState, look pillLook, actions sessionOverlayActions) {
+	if look.typeless {
+		typelessOverlayCapsule(c, state, look, actions)
+		return
+	}
 	pill := &state.Pill
 	words := pill.LockedText
 	if state.Mode == ovRecording {

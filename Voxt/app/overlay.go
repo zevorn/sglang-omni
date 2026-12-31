@@ -58,6 +58,8 @@ type sessionOverlayLayout struct {
 	ReadingFont   string
 	DarkFace      bool // note (luojiaxuan): settings.Overlay.Dark
 	BlackFace     bool // settings.Appearance.Theme == black
+	Typeless      bool // settings.Appearance.Theme == typeless
+	HideLiveText  bool
 	ShowTime      bool
 	LiveLines     bool
 	AlignLeft     bool // settings.Overlay.Align
@@ -132,7 +134,8 @@ func sessionOverlayView(
 		context.After(250 * time.Millisecond) // × shows after pillSlowAfter, with less motion too
 	}
 	look := pillLook{lines: layoutState.LiveLines, left: layoutState.AlignLeft, font: layoutState.ReadingFont, scroll: &local.Overlay.lines,
-		motion: animation.Motion, phase: animation.Phase, wave: animation.Wave, w: layoutState.Width}
+		motion: animation.Motion, phase: animation.Phase, wave: animation.Wave, w: layoutState.Width,
+		typeless: layoutState.Typeless && layoutState.HideLiveText && !layoutState.LiveLines}
 	look.linesW, look.linesH = linesRoom(&state.Pill, layoutState.Width, layoutState.Height)
 	local.Overlay.face.liveLines = layoutState.LiveLines && (state.Mode == ovRecording || state.Mode == ovWorking)
 	root := ui.Column(context).Fill().Padding(layout.Pad)

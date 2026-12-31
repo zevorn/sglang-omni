@@ -39,6 +39,7 @@ const (
 	ThemeDark        = "dark"
 	ThemeBlack       = "black"
 	ThemeTransparent = "transparent"
+	ThemeTypeless    = "typeless"
 	DefaultPalette   = "#0d9384"
 
 	// Window transparency applies in transparent mode and is measured in percent.
@@ -48,7 +49,7 @@ const (
 )
 
 // Themes are the choices in the appearance picker.
-var Themes = []string{ThemeSystem, ThemeDark, ThemeBlack, ThemeLight, ThemeTransparent}
+var Themes = []string{ThemeSystem, ThemeDark, ThemeBlack, ThemeLight, ThemeTransparent, ThemeTypeless}
 
 // Sidebar width bounds, DIPs at 100 %.
 const (
