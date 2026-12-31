@@ -128,6 +128,11 @@ if [[ "$APPLY_SETTINGS" -eq 1 ]]; then
   python3 "$SCRIPT_DIR/apply-personal-settings.py"
 fi
 
+if [[ -f "$HOME/Library/Application Support/VoxtNew/personal-models/qwen3-asr-1.7b-personal-8bit/model.safetensors" ]]; then
+  echo "==> Ensuring personal Qwen3-ASR 1.7B weights are active..."
+  "$SCRIPT_DIR/switch-personal-asr.sh" personal
+fi
+
 if [[ "$RESET_TCC" -eq 1 ]]; then
   echo "==> Resetting stale ad-hoc TCC entries for dev.hehehai.voxtnew..."
   tccutil reset Accessibility dev.hehehai.voxtnew || true
