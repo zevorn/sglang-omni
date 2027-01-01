@@ -395,15 +395,44 @@ func (r *run) listen() (string, bool) {
 		r.m.end(r, Cancelled, func(s *Snapshot) { s.Problem = &Problem{Code: ProblemTooShort} }, nil)
 		return "", false
 	}
-	if !r.verifyVoiceprint(stream) {
+	filteredPCM, vpOK := r.verifyVoiceprint(stream)
+	if !vpOK {
 		return "", false
 	}
-	r.head.ask(said)
+	if len(filteredPCM) == 0 {
+		r.head.ask(said)
+	}
 	asrStart := r.now()
 
 	if r.init.split || !r.resolved {
 		if !r.awaitASRReadiness(stream, startOpen, maybeWarm, &sceneDone) {
 			return "", false
+		}
+	}
+
+	// If voiceprint filtering excised non-owner segments, discard the unfiltered live
+	// stream and transcribe only the kept owner audio via FileTranscriber.
+	useFilteredFile := false
+	if len(filteredPCM) > 0 {
+		if _, canFile := r.svc.ASR.(asr.FileTranscriber); canFile {
+			useFilteredFile = true
+			if stream != nil {
+				_ = r.stopStreamReader(stream)
+				stream = nil
+				r.stream = nil
+			}
+			early = nil
+			if openDone != nil {
+				ch := openDone
+				openDone = nil
+				go func() {
+					if o := <-ch; o.st != nil {
+						o.st.Close()
+					}
+				}()
+			}
+		} else {
+			r.logf("warning", "voiceprint filtered non-owner speech, but %s does not support file transcription; using stream", r.svc.ASRInfo.ID)
 		}
 	}
 
@@ -414,7 +443,7 @@ func (r *run) listen() (string, bool) {
 	var res asr.Result
 	var err error
 	salvaged := ""
-	if _, ok := r.streamer(); ok {
+	if _, ok := r.streamer(); ok && !useFilteredFile {
 		octx, ready, stop := r.openBound(actx)
 		defer stop()
 		for openDone != nil {
@@ -519,11 +548,17 @@ func (r *run) listen() (string, bool) {
 			return "", false
 		}
 	} else if ft, ok := r.svc.ASR.(asr.FileTranscriber); ok {
-		pcm, readErr := r.pcm.bytes()
-		if readErr != nil {
-			r.recognitionFailed = true
-			r.endFailed(&Problem{Code: ProblemInternal, Err: readErr}, nil)
-			return "", false
+		var pcm []byte
+		if useFilteredFile {
+			pcm = filteredPCM
+		} else {
+			var readErr error
+			pcm, readErr = r.pcm.bytes()
+			if readErr != nil {
+				r.recognitionFailed = true
+				r.endFailed(&Problem{Code: ProblemInternal, Err: readErr}, nil)
+				return "", false
+			}
 		}
 		upload, speech := r.prepare(pcm)
 		if !speech && r.quietOK() {

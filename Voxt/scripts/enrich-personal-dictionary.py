@@ -120,6 +120,7 @@ curated_terms = [
     ("DeepSeek V4", [], "Mined from history (22x)"),
     ("DeepSeek Flash", [], "Mined from history"),
     ("SGLang", ["sg lang", "sg-lang"], "Mined from history"),
+    ("MuJoCo", ["木九口", "木就口", "莫就口", "莫九口", "MojoCo", "mu jo co", "mu-jo-co"], "User requested physics simulator"),
     ("Claude Code", [], "Mined from history"),
     ("OpenCode", ["Open Code"], "Mined from history"),
     ("sub-agent", [], "Mined from history (26x)"),
@@ -191,7 +192,7 @@ dict_cfg["speechContext"] = (
     "中英文混说，嵌入式虚拟化与系统软件研发："
     "Zephyr, ZVisor, QEMU, Hypervisor, KVM, U-Boot, Yocto, BitBake, Gerrit, "
     "RustSBI, OpenSBI, VirtIO, AUTOSAR, openEuler, RK3588, Rock-5B, K230, MFCP, "
-    "ProcessMission, MissionHub, DeepSeek Harness, T3 Code, SGLang, AGENTS.md, CLAUDE.md, "
+    "ProcessMission, MissionHub, DeepSeek Harness, T3 Code, SGLang, MuJoCo, AGENTS.md, CLAUDE.md, "
     "Voxt, Typeless, 恺哥, 刘恺, 陈渝老师, 慕老师, 蒙老师, 吴伟老师, 金伟老师, 振辰, 洪全, 星绽, 洛导, 武所, 泽文, 声纹。"
 )
 dict_cfg["notes"] = (
@@ -200,7 +201,7 @@ dict_cfg["notes"] = (
     "- Frequent core terms: `Zephyr`, `ZVisor`, `QEMU`, `Hypervisor`, `KVM`, `U-Boot`, `Yocto`, `BitBake`, "
     "`Gerrit`, `RustSBI`, `OpenSBI`, `VirtIO`, `AUTOSAR`, `openEuler`, `RK3588`, `Rock-5B`, `K230`, `MFCP`, "
     "`cosim-gpu`, `vCPU`, `pCPU`, `MMIO`, `DTS`, `DTB`, `DCO`, `ProcessMission`, `MissionHub`, "
-    "`DeepSeek Harness`, `T3 Code`, `SGLang`, `Voxt`, `Typeless`.\n\n"
+    "`DeepSeek Harness`, `T3 Code`, `SGLang`, `MuJoCo`, `Voxt`, `Typeless`.\n\n"
     "## Spoken Punctuation & Code Paths\n"
     "- Convert spoken punctuation into symbols by context:\n"
     "  - \"点\" / \"英文点\" -> `.` in filenames, extensions, domains, versions, and identifiers (e.g., \"AGENTS 点 md\" -> `AGENTS.md`, \"zvisor 点 c\" -> `zvisor.c`).\n"
@@ -223,6 +224,7 @@ dict_cfg["notes"] = (
     "| CLAUDE.md / AGENTS.md | cloud.md / agent.md, agents 点 md, A 政策 DMD |\n"
     "| ProcessMission / MissionHub | Process Mission / Mission Hub |\n"
     "| RustSBI / VirtIO / ZVisor | Rust SBI / virt io / Z Visor |\n"
+    "| MuJoCo | 木九口, 木就口, 莫就口, MojoCo, mu jo co |\n"
 )
 
 cur.execute(
