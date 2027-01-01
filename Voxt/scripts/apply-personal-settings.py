@@ -68,13 +68,12 @@ transcribe["cleanByTurn"] = True
 transcribe["recleanSentences"] = 2
 transcribe["chineseSpacing"] = "latin_and_digits"
 transcribe["prompt"] = (
-    "Light proofreading with inline self-correction only:\n"
-    "- Fix speech recognition typos, homophone errors, English term spelling, and essential punctuation.\n"
-    "- Strictly preserve the speaker's personal wording, phrasing habits, sentence order, and natural conversational tone. Do not rewrite into stiff formal prose or paraphrase.\n"
-    "- Inline self-correction: when the speaker explicitly retracts or corrects themselves mid-utterance (e.g., '不对'/'改成'/'重说'/'我说错了'/'不是……应该是……'), drop only the retracted earlier phrase and output the final corrected intent cleanly.\n"
-    "- Remove only isolated meaningless hesitation fillers (like standalone '嗯'/'呃') while keeping natural conversational expressions.\n"
+    "Baseline transcription proofreading (app-specific tone rules in the Scene layer take precedence):\n"
+    "- Fix speech recognition typos, homophone errors, English technical term spelling, and essential punctuation.\n"
+    "- Inline self-correction: when the speaker retracts or corrects themselves mid-utterance (e.g., '不对'/'改成'/'重说'/'我说错了'/'不是……应该是……'), drop the retracted phrase and keep only the final intended meaning.\n"
+    "- Remove isolated meaningless hesitation fillers (like standalone '嗯'/'呃'/'那个').\n"
     "- Convert spoken punctuation words into symbols by context (e.g., 'AGENTS 点 md' -> `AGENTS.md`, '斜杠' -> `/` in paths, '破折号' -> `——` in Chinese prose or `-` in flags/paths, '下划线' -> `_`).\n"
-    "- Format as numbered or bulleted lists only when the speaker explicitly enumerates multiple points."
+    "- Format as numbered or bulleted lists when the speaker enumerates multiple points."
 )
 
 meeting = features.setdefault("meeting", {})
@@ -83,6 +82,10 @@ meeting["llm"] = "deepseek"
 
 app_enh = settings.setdefault("appEnhancement", {})
 app_enh["enabled"] = True
+browsers = app_enh.get("browsers") or []
+if not any((b.get("bundleID") or "").lower() == "company.thebrowser.dia" for b in browsers if isinstance(b, dict)):
+    browsers.append({"bundleID": "company.thebrowser.dia", "name": "Dia"})
+app_enh["browsers"] = browsers
 
 history_cfg = settings.setdefault("history", {})
 history_cfg["cleanupOff"] = True
@@ -102,51 +105,30 @@ appctx_rules = {
     "version": 1,
     "groups": [
         {
-            "id": "coding-terminal",
-            "name": "Coding & Terminal",
+            "id": "polite-chat",
+            "name": "礼貌沟通",
             "enabled": True,
             "prompt": (
-                "Developer and coding context: preserve English technical identifiers, filenames (such as AGENTS.md, CLAUDE.md, README.md), "
-                "file paths, git branch names, CLI flags, and mixed Chinese-English engineering terms verbatim without translating them. "
-                "Omit the trailing Chinese period ('。') on single-line prompts or commands."
+                "礼貌沟通模式（用于微信、飞书等与人日常交流）：\n"
+                "- 去掉无意义的语气填充词与口头禅（如孤立的“嗯”“呃”“那个”“就是说”等）及口误重复。\n"
+                "- 严格保留礼貌用词、尊称、感谢语与语气软化词（如“麻烦”“辛苦”“您好”“请”“方便的话”“不好意思”“谢谢”“呢”“吧”“哈”“一下”等），保持自然、友善、得体的沟通语气，不要改写得生硬或命令式。\n"
+                "- 短聊天消息结尾省略中文句号（“。”），修正错别字、英文术语拼写与必要标点。"
             ),
             "apps": [
-                {"bundleId": "com.t3tools.t3code", "name": "T3 Code (Beta)"},
-                {"bundleId": "com.mitchellh.ghostty", "name": "Ghostty"},
-                {"bundleId": "com.microsoft.VSCode", "name": "Visual Studio Code"},
-                {"bundleId": "dev.zed.Zed", "name": "Zed"},
-                {"bundleId": "com.linear", "name": "Linear"},
-                {"bundleId": "com.deepseek.dsh", "name": "DeepSeek Harness"},
-            ],
-            "urls": [
-                "github.com",
-                "gerrit.jcsmt.com",
-                "git.jcsmt.com",
-            ],
-            "features": {
-                "transcribe": True,
-                "translate": False,
-                "rewrite": True,
-            },
-        },
-        {
-            "id": "im-chat",
-            "name": "IM & Chat",
-            "enabled": True,
-            "prompt": (
-                "Instant messaging style: keep natural, direct conversational Chinese tone and concise sentences. "
-                "Omit the trailing Chinese period ('。') on short chat messages. Never rewrite into formal email style."
-            ),
-            "apps": [
-                {"bundleId": "com.bytedance.macos.feishu", "name": "Lark"},
                 {"bundleId": "com.tencent.xinWeChat", "name": "WeChat"},
+                {"bundleId": "com.bytedance.macos.feishu", "name": "Lark"},
                 {"bundleId": "com.tdesktop.Telegram", "name": "Telegram"},
                 {"bundleId": "com.hnc.Discord", "name": "Discord"},
                 {"bundleId": "com.tencent.qq", "name": "QQ"},
                 {"bundleId": "com.microsoft.teams2", "name": "Microsoft Teams"},
+                {"bundleId": "com.tencent.meeting", "name": "Tencent Meeting"},
+                {"bundleId": "us.zoom.xos", "name": "Zoom"},
+                {"bundleId": "com.apple.mail", "name": "Mail"},
+                {"bundleId": "com.microsoft.Outlook", "name": "Microsoft Outlook"},
             ],
             "urls": [
                 "*.feishu.cn/next/messenger/*",
+                "mail.google.com",
             ],
             "features": {
                 "transcribe": True,
@@ -155,24 +137,49 @@ appctx_rules = {
             },
         },
         {
-            "id": "docs-mail",
-            "name": "Docs & Mail",
+            "id": "direct-command",
+            "name": "直接指令",
             "enabled": True,
             "prompt": (
-                "Document and email writing: use clean standard punctuation and organize multi-point thoughts into clear paragraphs or bullet lists "
-                "while keeping the speaker's personal phrasing and tone."
+                "直接指令模式（用于 AI Agent、终端、代码编辑器与文档输入）：\n"
+                "- 彻底去掉无意义的礼貌用词、寒暄客套、犹豫填充词与语气软化词（如“你好”“麻烦你帮我”“不好意思”“能不能帮我看一下”“请问可以吗”“我觉得可能大概”“谢谢”“辛苦了”“一下”“呢”“吧”“哈”等），只保留核心意图与精确要求，以精简、直接、节省 Token 的表达输出。\n"
+                "- 严格保留所有技术约束、参数、数字、文件路径、代码标识符、文件名（如 AGENTS.md、CLAUDE.md、README.md）、CLI 参数与中英混排工程术语，不得遗漏任何关键信息或擅自翻译专有名词。\n"
+                "- 包含多项要求时整理为清晰精炼的分点；单行短指令结尾省略中文句号（“。”）。"
             ),
             "apps": [
-                {"bundleId": "com.apple.mail", "name": "Mail"},
-                {"bundleId": "com.microsoft.Outlook", "name": "Microsoft Outlook"},
+                {"bundleId": "com.t3tools.t3code", "name": "T3 Code (Beta)"},
+                {"bundleId": "com.openai.codex", "name": "ChatGPT"},
+                {"bundleId": "com.deepseek.dsh", "name": "DeepSeek Harness"},
+                {"bundleId": "com.anysphere.sand", "name": "Grok Bot"},
+                {"bundleId": "com.ccswitch.desktop", "name": "CC Switch"},
+                {"bundleId": "com.mitchellh.ghostty", "name": "Ghostty"},
+                {"bundleId": "com.apple.Terminal", "name": "Terminal"},
+                {"bundleId": "com.googlecode.iterm2", "name": "iTerm2"},
+                {"bundleId": "com.microsoft.VSCode", "name": "Visual Studio Code"},
+                {"bundleId": "dev.zed.Zed", "name": "Zed"},
+                {"bundleId": "com.linear", "name": "Linear"},
                 {"bundleId": "com.apple.Notes", "name": "Notes"},
-                {"bundleId": "com.microsoft.Word", "name": "Microsoft Word"},
                 {"bundleId": "com.apple.Pages", "name": "Pages"},
+                {"bundleId": "com.microsoft.Word", "name": "Microsoft Word"},
+                {"bundleId": "com.microsoft.onenote.mac", "name": "Microsoft OneNote"},
+                {"bundleId": "org.libreoffice.script", "name": "LibreOffice"},
+                {"bundleId": "com.google.drivefs.shortcuts.docs", "name": "Google Docs"},
             ],
             "urls": [
+                "chatgpt.com",
+                "claude.ai",
+                "chat.deepseek.com",
+                "gemini.google.com",
+                "aistudio.google.com",
+                "grok.com",
+                "perplexity.ai",
+                "github.com",
+                "gerrit.jcsmt.com",
+                "git.jcsmt.com",
                 "*.feishu.cn/docx/*",
                 "*.feishu.cn/wiki/*",
                 "docs.google.com",
+                "notion.so",
             ],
             "features": {
                 "transcribe": True,
