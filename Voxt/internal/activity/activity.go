@@ -63,6 +63,15 @@ type Stats struct {
 	Chars, PerMinute, Streak int
 }
 
+// Overview extends Stats with all-time active day count, longest streak,
+// and total recorded speech duration for Typeless Insights cards.
+type Overview struct {
+	Stats
+	ActiveDays    int
+	LongestStreak int
+	TotalAudioMS  int64
+}
+
 // Stats counts the log's days as of today.
 func (l Log) Stats(today time.Time) Stats {
 	var s Stats
@@ -88,6 +97,56 @@ func (l Log) Stats(today time.Time) Stats {
 		day = day.AddDate(0, 0, -1)
 	}
 	return s
+}
+
+// Overview counts all-time stats plus active days, longest streak, and total speech time.
+func (l Log) Overview(today time.Time) Overview {
+	ov := Overview{Stats: l.Stats(today)}
+	activeKeys := make([]string, 0, len(l.Days))
+	for key, d := range l.Days {
+		ov.TotalAudioMS += d.AudioMS
+		if d.Count > 0 {
+			ov.ActiveDays++
+			activeKeys = append(activeKeys, key)
+		}
+	}
+	ov.LongestStreak = longestRun(activeKeys)
+	return ov
+}
+
+func longestRun(keys []string) int {
+	if len(keys) == 0 {
+		return 0
+	}
+	sorted := append([]string(nil), keys...)
+	// Insertion sort or stdlib sort; use simple O(n log n) via slices.Sort.
+	for i := 1; i < len(sorted); i++ {
+		cur := sorted[i]
+		j := i - 1
+		for j >= 0 && sorted[j] > cur {
+			sorted[j+1] = sorted[j]
+			j--
+		}
+		sorted[j+1] = cur
+	}
+	best, run := 0, 0
+	var prev time.Time
+	for _, k := range sorted {
+		dt, err := time.Parse("2006-01-02", k)
+		if err != nil {
+			continue
+		}
+		if !prev.IsZero() && dt.Sub(prev) == 24*time.Hour {
+			run++
+		} else {
+			run = 1
+		}
+		if run > best {
+			best = run
+		}
+		prev = dt
+	}
+	return best
 }
 
 // Get is t's day (zero when nothing finished then).

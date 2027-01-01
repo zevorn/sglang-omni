@@ -37,6 +37,17 @@ type homeActivityMonthViewState struct {
 	Label string `json:"label"`
 }
 
+type homeTypelessMetricViewState struct {
+	Value string `json:"value"`
+	Unit  string `json:"unit"`
+	Label string `json:"label"`
+}
+
+type homeTypelessInsightsViewState struct {
+	Cards         [4]homeTypelessMetricViewState `json:"cards"`
+	CalendarStats [3]homeTypelessMetricViewState `json:"calendar_stats"`
+}
+
 type homeActivityViewState struct {
 	// Stats are today's and the selected period's characters, speech rate and
 	// average recognition time.
@@ -47,14 +58,20 @@ type homeActivityViewState struct {
 	// Levels is how many shades a day with results has (the legend).
 	Levels int `json:"levels"`
 	// CanBack: an older page has days; CanForward: this is not today's.
-	CanBack    bool `json:"can_back"`
-	CanForward bool `json:"can_forward"`
+	CanBack    bool                          `json:"can_back"`
+	CanForward bool                          `json:"can_forward"`
+	Insights   homeTypelessInsightsViewState `json:"insights"`
 }
 
 // buildHomeActivityViewState lays out page (0: the weeks up to today) of
 // the log's calendar.
 func buildHomeActivityViewState(translator *i18n.Translator, log activity.Log, page int, now time.Time, usage homeUsage, period string) homeActivityViewState {
-	state := homeActivityViewState{CanForward: page > 0, Levels: activity.Levels, Stats: homeActivityStats(translator, log, now, usage, period)}
+	state := homeActivityViewState{
+		CanForward: page > 0,
+		Levels:     activity.Levels,
+		Stats:      homeActivityStats(translator, log, now, usage, period),
+		Insights:   buildTypelessInsights(translator, log.Overview(now)),
+	}
 	names := []rune("SMTWTFS")
 	if translator.Locale() == "zh-Hans" {
 		names = []rune("日一二三四五六")
@@ -168,4 +185,54 @@ func homeActivityStats(translator *i18n.Translator, log activity.Log, now time.T
 		{Value: speed, Label: translator.T("Per minute")},
 		{Value: latency, Label: translator.T("Latency")},
 	}
+}
+
+func buildTypelessInsights(translator *i18n.Translator, s activity.Overview) homeTypelessInsightsViewState {
+	charVal := formatCompactCount(s.Chars)
+	charUnit := translator.T("chars")
+
+	audioHours := float64(s.TotalAudioMS) / 3600000.0
+	// Assume baseline typing speed of ~40 characters/min for time saved estimate.
+	typingHours := float64(s.Chars) / (40.0 * 60.0)
+	savedHours := max(0.0, typingHours-audioHours)
+	savedVal, savedUnit := formatHoursOrMinutes(translator, savedHours)
+	totalVal, totalUnit := formatHoursOrMinutes(translator, audioHours)
+
+	speedVal := "0"
+	if s.PerMinute > 0 {
+		speedVal = groupDigits(s.PerMinute)
+	}
+	dayUnit := translator.T("days")
+	return homeTypelessInsightsViewState{
+		Cards: [4]homeTypelessMetricViewState{
+			{Value: charVal, Unit: charUnit, Label: translator.T("Dictated words")},
+			{Value: savedVal, Unit: savedUnit, Label: translator.T("Time saved")},
+			{Value: speedVal, Unit: translator.T("chars / min"), Label: translator.T("Average dictation speed")},
+			{Value: totalVal, Unit: totalUnit, Label: translator.T("Total dictation time")},
+		},
+		CalendarStats: [3]homeTypelessMetricViewState{
+			{Value: groupDigits(s.ActiveDays), Unit: dayUnit, Label: translator.T("Active days")},
+			{Value: groupDigits(s.Streak), Unit: dayUnit, Label: translator.T("Current streak")},
+			{Value: groupDigits(s.LongestStreak), Unit: dayUnit, Label: translator.T("Longest streak")},
+		},
+	}
+}
+
+func formatCompactCount(n int) string {
+	switch {
+	case n >= 1_000_000:
+		return fmt.Sprintf("%.2fM", float64(n)/1_000_000.0)
+	case n >= 10_000:
+		return fmt.Sprintf("%dK", (n+500)/1000)
+	default:
+		return groupDigits(n)
+	}
+}
+
+func formatHoursOrMinutes(translator *i18n.Translator, hours float64) (string, string) {
+	if hours >= 1.0 {
+		return groupDigits(int(hours + 0.5)), translator.T("hrs")
+	}
+	mins := int(hours*60.0 + 0.5)
+	return groupDigits(mins), translator.T("min")
 }

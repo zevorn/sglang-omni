@@ -27,6 +27,13 @@ func TestTypelessThemeTokensAndMenuSimplification(t *testing.T) {
 	if !settings.OverlayDark(settings.Settings{Appearance: settings.Appearance{Theme: settings.ThemeTypeless}}, false) {
 		t.Fatalf("OverlayDark for typeless theme should default to dark capsule")
 	}
+	k := tok(&th)
+	if k.Accent != ui.Hex("#2563EB") {
+		t.Fatalf("typeless default accent = %v, want #2563EB", k.Accent)
+	}
+	if k.Sidebar != ui.Hex("#F7F7F8") {
+		t.Fatalf("typeless sidebar = %v, want #F7F7F8", k.Sidebar)
+	}
 }
 
 func TestTypelessCapsuleCompactGeometry(t *testing.T) {

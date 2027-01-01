@@ -241,7 +241,6 @@
   "Left": "靠左",
   "Upload size limit": "上传大小上限",
   "MB": "MB",
-  "min": "分钟",
   "When off, the menu bar and Dock menus do not list cards to reopen. Tasks are deleted, later ones when Voxt quits; the files they made stay.": "关闭后，菜单栏和程序坞菜单不再列出可重新打开的卡片。已有任务会删除，新任务会在退出 Voxt 时删除，任务生成的文件会保留。",
   "When off, the menu bar and Dock menus do not list cards to reopen, and sessions end when Voxt quits. Clear history ends the other sessions too. Tasks are deleted, later ones when Voxt quits; the files they made stay.": "关闭后，菜单栏和程序坞菜单不再列出可重新打开的卡片，会话在退出 Voxt 后也不会保留。清除历史会同时结束其他会话。已有任务会删除，新任务会在退出 Voxt 时删除，任务生成的文件会保留。",
   "No model installed. Download one in Settings › Models.": "还没安装模型，请在“设置 › 模型”里下载",
@@ -655,5 +654,6 @@
   "Higher threshold rejects other speakers more strictly.": "阈值越高，拦截他人声音越严格",
   "Relaxed (0.45)": "宽松（0.45）",
   "Balanced (0.55)": "均衡（0.55）",
-  "Strict (0.65)": "严格（0.65）"
+  "Strict (0.65)": "严格（0.65）",
+  "Typeless": "Typeless"
 }

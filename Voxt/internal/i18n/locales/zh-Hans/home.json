@@ -66,5 +66,16 @@
   "Per minute": "字/分钟",
   "Voxt mascot": "Voxt 吉祥物",
   "Share": "分享",
-  "Transcribe has no shortcut. Add one, or start it from the tray.": "转录还没有快捷键，可以添加一个，或从托盘开始"
+  "Transcribe has no shortcut. Add one, or start it from the tray.": "转录还没有快捷键，可以添加一个，或从托盘开始",
+  "Speak, don't type": "说话，不要打字",
+  "Insights": "洞察",
+  "Dictated words": "口述字数",
+  "Average dictation speed": "平均口述速度",
+  "Total dictation time": "总口述时间",
+  "chars": "字",
+  "hrs": "小时",
+  "chars / min": "每分钟字数",
+  "Less": "更少",
+  "Dictate": "口述",
+  "Ask anything": "问任何问题"
 }

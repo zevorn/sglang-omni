@@ -88,8 +88,9 @@ func (k *tokens) Ink(a float32) ui.Color { return k.ink.Alpha(a) }
 // Shade is a shadow's colour at opacity a, lighter in the light appearance.
 func (k *tokens) Shade(a float32) ui.Color { return k.shade.Alpha(a * k.shadeK) }
 
-// typelessBg uniquely identifies the Typeless minimalist theme in ui.Theme.
-var typelessBg = ui.Hex("#FBFBFA")
+// typelessBg uniquely identifies the Typeless minimalist theme in ui.Theme
+// without colliding with MyGo's unstyled LightTheme (#FFFFFF) or defaultLightTokens (#FFFCF5).
+var typelessBg = ui.Hex("#FEFEFF")
 
 func isTypelessTheme(t *ui.Theme) bool {
 	return t != nil && !t.Dark && t.Background == typelessBg
@@ -97,16 +98,16 @@ func isTypelessTheme(t *ui.Theme) bool {
 
 func makeTokensTypeless(b brand) *tokens {
 	k := &tokens{
-		ink: ui.RGB(24, 24, 27), shade: ui.RGB(0, 0, 0), shadeK: .32,
-		Bg: typelessBg, Sidebar: ui.Hex("#F4F4F5"), Pop: ui.RGBA(255, 255, 255, .98), PopWindow: ui.Hex("#FFFFFF"),
-		Raised: ui.Hex("#FFFFFF"), Subtle: ui.Hex("#FFFFFF"), NodeHover: ui.Hex("#F4F4F5"),
-		Lab: ui.Hex("#6B4FD8"), LabHover: ui.Hex("#5A3FC4"), LabButton: ui.Hex("#6B4FD8"), LabButtonHover: ui.Hex("#5C40C9"),
+		ink: ui.RGB(17, 24, 39), shade: ui.RGB(15, 23, 42), shadeK: .26,
+		Bg: typelessBg, Sidebar: ui.Hex("#F7F7F8"), Pop: ui.RGBA(255, 255, 255, .98), PopWindow: ui.Hex("#FFFFFF"),
+		Raised: ui.Hex("#FFFFFF"), Subtle: ui.Hex("#FFFFFF"), NodeHover: ui.Hex("#F5F6F8"),
+		Lab: ui.Hex("#4F46E5"), LabHover: ui.Hex("#4338CA"), LabButton: ui.Hex("#4F46E5"), LabButtonHover: ui.Hex("#4338CA"),
 		Success: ui.Hex("#16A34A"), Warning: ui.Hex("#D97706"), Danger: ui.Hex("#DC2626"), Yellow: ui.Hex("#A16207"),
 	}
-	k.PopLine, k.SubtleLine, k.Field = k.Ink(.12), k.Ink(.09), k.Shade(.18)
-	k.RowHover, k.Hover, k.Fill, k.Pressed, k.Line = k.Ink(.035), k.Ink(.055), k.Ink(.07), k.Ink(.095), k.Ink(.08)
-	k.Text, k.Text70 = k.Ink(.92), k.Ink(.68)
-	k.Text2, k.Text3 = k.Ink(.56), k.Ink(.46)
+	k.PopLine, k.SubtleLine, k.Field = ui.Hex("#E5E7EB"), ui.RGBA(17, 24, 39, .07), ui.Hex("#F3F4F6")
+	k.RowHover, k.Hover, k.Fill, k.Pressed, k.Line = ui.Hex("#F5F6F8"), ui.Hex("#EFEFF2"), ui.Hex("#F3F4F6"), ui.Hex("#E7E8EC"), ui.Hex("#ECEEF2")
+	k.Text, k.Text70 = ui.Hex("#111827"), ui.Hex("#4B5563")
+	k.Text2, k.Text3 = ui.Hex("#6B7280"), ui.Hex("#9CA3AF")
 	k.Accent, k.AccentHover, k.AccentPressed, k.OnAccent = b.accent, b.hover, b.pressed, b.on
 	k.AccentInk, k.Live, k.AccentSoft = b.ink, b.live, b.soft
 	return k

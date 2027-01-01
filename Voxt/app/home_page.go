@@ -18,6 +18,10 @@ const homeBrandH = 20
 
 func homePage(c *ui.Context, state *homeViewState, actions homeActions) {
 	c.After(time.Minute) // the rolling usage windows change at local midnight
+	if isTypelessTheme(c.Theme()) {
+		homeTypelessPage(c, state, actions)
+		return
+	}
 	topBarWithMark(c, i18n.T("Home"), "", func() { homeMascot(c, state.Outfit) }, func() { homeBrand(c) })
 	pageScroll(c, "home-scroll").Grow(1).MinHeight(0).Children(func() {
 		pageColumn(c).Gap(px(c.Theme(), sp4)).Children(func() {

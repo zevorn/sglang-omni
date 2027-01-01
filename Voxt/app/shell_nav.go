@@ -233,12 +233,23 @@ func railButton(c *ui.Context, key string, ic icons.Icon, tint ui.Color, label, 
 func sidebar(c *ui.Context, state *navViewState, notices []noticeViewState, update *sidebarUpdateViewState, actions navActions, noticeActs noticeActions, updateActs sidebarUpdateActions, local *navLocalUI, background ui.Color) {
 	t := c.Theme()
 	k := tok(t)
+	typeless := isTypelessTheme(t)
 	ui.Row(c).Height(titleBarHeight).Shrink(0).DragWindow().AlignItems(ui.Center).Justify(ui.End).Padding(0, px(t, sp2), 0, 0).Children(func() {
 		if iconButton(c.Key("rail-on"), icons.SidebarMinimalistic, i18n.T("Show icons only")).Clicked() {
 			actions.setRail(true)
 		}
 	})
-	sidebarSearch(c, actions)
+	if typeless {
+		ui.Row(c.Key("typeless-brand")).Shrink(0).AlignItems(ui.Center).Gap(px(t, 8)).Padding(px(t, 2), px(t, 14), px(t, 14)).Children(func() {
+			ui.Icon(c, icons.VoxtMicrophone.Bold).Size(px(t, 18), px(t, 18)).TextColor(k.Text)
+			ui.Text(c, "Voxt").FontSize(px(t, 17)).FontWeight(700).TextColor(k.Text).SingleLine()
+			ui.Row(c).Background(k.AccentSoft).Radius(px(t, 5)).Padding(px(t, 2), px(t, 6)).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, "Pro").FontSize(px(t, 11)).FontWeight(600).TextColor(k.AccentInk).SingleLine()
+			})
+		})
+	} else {
+		sidebarSearch(c, actions)
+	}
 	// Settings' item is the chosen one while its dialog shows, over the
 	// page, and the page's again once it closes.
 	if state.SettingsSelected {
@@ -267,7 +278,7 @@ func sidebar(c *ui.Context, state *navViewState, notices []noticeViewState, upda
 						}
 					}
 				}
-				if g.ID == "" {
+				if g.ID == "" || typeless {
 					items()
 					continue
 				}
@@ -283,24 +294,43 @@ func sidebar(c *ui.Context, state *navViewState, notices []noticeViewState, upda
 			sidebarUpdateControl(c, update, updateActs, false)
 		})
 	}
-	ui.Column(c).Shrink(0).Padding(px(t, sp1), px(t, 10), px(t, 10)).Gap(1).Children(func() {
-		for _, p := range state.Footer {
-			b := ui.ButtonBase(c.Key("footer"+p.Path)).Justify(ui.Start).Gap(px(t, sp2)).Padding(0, px(t, sp2)).Height(px(t, 26)).Radius(px(t, 6)).Label(p.Title)
-			switch {
-			case p.Path == settingsPath && state.SettingsSelected:
-				b.Background(k.Pressed)
-			case b.Hovered():
-				b.Background(k.Hover)
+	if typeless {
+		ui.Box(c).Height(1).Shrink(0).BorderWidth(hairline, 0, 0, 0).BorderColor(k.Line)
+		ui.Row(c.Key("typeless-sidebar-footer")).Shrink(0).Padding(px(t, 8), px(t, 12), px(t, 10)).Gap(px(t, 6)).AlignItems(ui.Center).Children(func() {
+			if iconButton(c.Key("typeless-search"), icons.Magnifer, withKeys(i18n.T("Command palette"), commandKey("K"))).Clicked() {
+				actions.openPalette()
 			}
-			b.Children(func() {
-				ui.Icon(c, navIcon(p.Path).Get(p.Path == *local.nav)).Size(px(t, 16), px(t, 16)).TextColor(k.Text70)
-				ui.Text(c, p.Title).TextColor(k.Ink(.86)).SingleLine().Ellipsis("…").MinWidth(0)
-			})
-			if b.Clicked() {
-				actions.navigate(p.Path)
+			ui.Spacer(c)
+			for _, p := range state.Footer {
+				btn := iconButton(c.Key("footer"+p.Path), navIcon(p.Path), p.Title)
+				if p.Path == settingsPath && state.SettingsSelected {
+					btn.Background(k.Pressed)
+				}
+				if btn.Clicked() {
+					actions.navigate(p.Path)
+				}
 			}
-		}
-	})
+		})
+	} else {
+		ui.Column(c).Shrink(0).Padding(px(t, sp1), px(t, 10), px(t, 10)).Gap(1).Children(func() {
+			for _, p := range state.Footer {
+				b := ui.ButtonBase(c.Key("footer"+p.Path)).Justify(ui.Start).Gap(px(t, sp2)).Padding(0, px(t, sp2)).Height(px(t, 26)).Radius(px(t, 6)).Label(p.Title)
+				switch {
+				case p.Path == settingsPath && state.SettingsSelected:
+					b.Background(k.Pressed)
+				case b.Hovered():
+					b.Background(k.Hover)
+				}
+				b.Children(func() {
+					ui.Icon(c, navIcon(p.Path).Get(p.Path == *local.nav)).Size(px(t, 16), px(t, 16)).TextColor(k.Text70)
+					ui.Text(c, p.Title).TextColor(k.Ink(.86)).SingleLine().Ellipsis("…").MinWidth(0)
+				})
+				if b.Clicked() {
+					actions.navigate(p.Path)
+				}
+			}
+		})
+	}
 	// The notifications, at the foot (shell_notices.go).
 	if len(notices) > 0 {
 		ui.Column(c).Shrink(0).Padding(px(t, sp1), px(t, 10), px(t, sp2)).Children(func() {

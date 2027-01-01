@@ -395,46 +395,17 @@ func (r *run) listen() (string, bool) {
 		r.m.end(r, Cancelled, func(s *Snapshot) { s.Problem = &Problem{Code: ProblemTooShort} }, nil)
 		return "", false
 	}
-	filteredPCM, vpOK := r.verifyVoiceprint(stream)
+	filteredPCM, vpOK := r.verifyVoiceprint(stream, said)
 	if !vpOK {
 		return "", false
 	}
-	if len(filteredPCM) == 0 {
-		r.head.ask(said)
-	}
 	asrStart := r.now()
-
 	if r.init.split || !r.resolved {
 		if !r.awaitASRReadiness(stream, startOpen, maybeWarm, &sceneDone) {
 			return "", false
 		}
 	}
-
-	// If voiceprint filtering excised non-owner segments, discard the unfiltered live
-	// stream and transcribe only the kept owner audio via FileTranscriber.
-	useFilteredFile := false
-	if len(filteredPCM) > 0 {
-		if _, canFile := r.svc.ASR.(asr.FileTranscriber); canFile {
-			useFilteredFile = true
-			if stream != nil {
-				_ = r.stopStreamReader(stream)
-				stream = nil
-				r.stream = nil
-			}
-			early = nil
-			if openDone != nil {
-				ch := openDone
-				openDone = nil
-				go func() {
-					if o := <-ch; o.st != nil {
-						o.st.Close()
-					}
-				}()
-			}
-		} else {
-			r.logf("warning", "voiceprint filtered non-owner speech, but %s does not support file transcription; using stream", r.svc.ASRInfo.ID)
-		}
-	}
+	useFilteredFile := r.switchToFilteredFile(filteredPCM, &stream, &early, &openDone)
 
 	// Recognition.
 	r.asrLimit = cfg.asrLimit(audioLen)
@@ -548,17 +519,11 @@ func (r *run) listen() (string, bool) {
 			return "", false
 		}
 	} else if ft, ok := r.svc.ASR.(asr.FileTranscriber); ok {
-		var pcm []byte
-		if useFilteredFile {
-			pcm = filteredPCM
-		} else {
-			var readErr error
-			pcm, readErr = r.pcm.bytes()
-			if readErr != nil {
-				r.recognitionFailed = true
-				r.endFailed(&Problem{Code: ProblemInternal, Err: readErr}, nil)
-				return "", false
-			}
+		pcm, readErr := r.fileAudioPCM(useFilteredFile, filteredPCM)
+		if readErr != nil {
+			r.recognitionFailed = true
+			r.endFailed(&Problem{Code: ProblemInternal, Err: readErr}, nil)
+			return "", false
 		}
 		upload, speech := r.prepare(pcm)
 		if !speech && r.quietOK() {

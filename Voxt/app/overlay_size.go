@@ -276,15 +276,13 @@ func sessionOverlayLayoutFor(state *sessionOverlayViewState, input sessionOverla
 	case ovRecording, ovWorking:
 		pill := &state.Pill
 		if input.Overlay.Typeless && input.Overlay.HideLiveText && !input.Overlay.LiveLines {
-			model.Width = typelessCapsuleW
-			model.Height = typelessCapsuleH
+			model.Width, model.Height = typelessCapsuleW, typelessCapsuleH
 			if pill.LangText != "" {
 				langW, ok := measureWidth(langText(pill.LangText))
 				model.Exact = model.Exact && ok
 				model.Width += int(math.Ceil(float64(chipW(langW)))) + 6
 			}
-			model.Radius = float32(model.Height) / 2
-			model.LiveID, model.LiveWidth = state.SessionID, model.Width
+			model.Radius, model.LiveID, model.LiveWidth = float32(model.Height)/2, state.SessionID, model.Width
 			return model
 		}
 		if input.PreviewCard != nil {

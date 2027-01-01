@@ -24,8 +24,8 @@ var defaultDarkBrand = brand{
 var defaultDarkTokens = makeTokens(true, defaultDarkBrand)
 var blackDarkTokens = makeTokensMode(true, defaultDarkBrand, true)
 var defaultTypelessTokens = makeTokensTypeless(brand{
-	accent: ui.Hex("#18181B"), hover: ui.Hex("#27272A"), pressed: ui.Hex("#09090B"), on: ui.Hex("#FFFFFF"),
-	ink: ui.Hex("#18181B"), live: ui.Hex("#22C55E"), soft: ui.RGBA(24, 24, 27, .09),
+	accent: ui.Hex("#2563EB"), hover: ui.Hex("#1D4ED8"), pressed: ui.Hex("#1E40AF"), on: ui.Hex("#FFFFFF"),
+	ink: ui.Hex("#2563EB"), live: ui.Hex("#2563EB"), soft: ui.Hex("#EBF2FF"),
 })
 
 func typelessTokensFor(hex string) *tokens {

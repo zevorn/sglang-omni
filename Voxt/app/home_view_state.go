@@ -42,14 +42,20 @@ type homeUsage struct {
 	used  map[string]bool
 }
 
+type homeShortcutItemViewState struct {
+	Label string   `json:"label"`
+	Keys  []string `json:"keys"`
+}
+
 type homeViewState struct {
-	Outfit      string                   `json:"outfit,omitempty"`
-	Recent      []recentViewState        `json:"recent,omitempty"`
-	KeepHistory bool                     `json:"keep_history"`
-	Error       string                   `json:"error,omitempty"`
-	Slogan      homeSloganViewState      `json:"slogan"` // how to start Transcribe
-	Missing     []homeReadinessViewState `json:"missing"`
-	Ready       []homeReadinessViewState `json:"ready"`
+	Outfit      string                      `json:"outfit,omitempty"`
+	Recent      []recentViewState           `json:"recent,omitempty"`
+	KeepHistory bool                        `json:"keep_history"`
+	Error       string                      `json:"error,omitempty"`
+	Slogan      homeSloganViewState         `json:"slogan"` // how to start Transcribe
+	Shortcuts   []homeShortcutItemViewState `json:"shortcuts,omitempty"`
+	Missing     []homeReadinessViewState    `json:"missing"`
+	Ready       []homeReadinessViewState    `json:"ready"`
 	// Activity is the activity calendar once its log was read.
 	Activity *homeActivityViewState `json:"activity,omitempty"`
 	Loading  bool                   `json:"loading,omitempty"` // the history is still being read
@@ -82,7 +88,9 @@ func buildHomeViewState(translator *i18n.Translator, input homeViewStateInput) h
 	state := homeViewState{
 		Outfit:      home.OutfitOn(input.Now),
 		KeepHistory: input.KeepHistory, Error: input.Error,
-		Slogan: buildHomeSloganViewState(translator, input.Features), Missing: missing, Ready: ready,
+		Slogan:    buildHomeSloganViewState(translator, input.Features),
+		Shortcuts: buildHomeShortcuts(translator, input.Features),
+		Missing:   missing, Ready: ready,
 		Loading: input.Loading, Models: buildHomeModels(translator, input),
 	}
 	if input.KeepHistory && input.Error == "" {
@@ -134,6 +142,37 @@ func buildHomeSloganViewState(translator *i18n.Translator, features settings.Fea
 	before, keys, after := sloganHintFor(translator, first)
 	state := homeSloganViewState{Before: before, Keys: keys, After: after}
 	return state
+}
+
+func buildHomeShortcuts(translator *i18n.Translator, features settings.Features) []homeShortcutItemViewState {
+	specs := []struct {
+		kind  string
+		label string
+	}{
+		{hotkey.Transcribe, translator.T("Dictate")},
+		{hotkey.Translate, translator.T("Translate")},
+		{hotkey.Rewrite, translator.T("Ask anything")},
+		{hotkey.Note, translator.T("Notes")},
+	}
+	var out []homeShortcutItemViewState
+	for _, sp := range specs {
+		hotkeys := hotkey.HotkeysOf(features, sp.kind)
+		if len(hotkeys) == 0 || strings.TrimSpace(hotkeys[0].Keys) == "" {
+			continue
+		}
+		parts := strings.Split(hotkeys[0].Keys, "+")
+		var caps []string
+		for _, part := range parts {
+			if txt := strings.TrimSpace(uitext.HotkeyTextFor(translator, strings.TrimSpace(part))); txt != "" {
+				caps = append(caps, txt)
+			}
+		}
+		if len(caps) == 0 {
+			continue
+		}
+		out = append(out, homeShortcutItemViewState{Label: sp.label, Keys: caps})
+	}
+	return out
 }
 
 // homeNewResults is how many results a user has before Home stops showing the first steps.

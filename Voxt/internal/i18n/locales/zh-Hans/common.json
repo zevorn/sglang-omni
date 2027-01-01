@@ -602,7 +602,11 @@
   "Did not match your voiceprint (score %.2f / %.2f)": "声纹不匹配（相似度 %.2f / 阈值 %.2f）",
   "Enrolled %d voice sample": "已录入 %d 条声纹样本",
   "Enrolled %d voice samples": "已录入 %d 条声纹样本",
-  "Typeless": "Typeless",
-  "Theme: Typeless": "主题：Typeless",
-  "Added to dictionary: %s": "已自动加入词典：%s"
+  "Added to dictionary: %s": "已自动加入词典：%s",
+  "Time saved": "节省时间",
+  "Active days": "活跃天数",
+  "Current streak": "当前连续天数",
+  "Longest streak": "最长连续天数",
+  "days": "天",
+  "min": "分钟"
 }
