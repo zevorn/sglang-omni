@@ -121,6 +121,8 @@ curated_terms = [
     ("DeepSeek Flash", [], "Mined from history"),
     ("SGLang", ["sg lang", "sg-lang"], "Mined from history"),
     ("MuJoCo", ["木九口", "木就口", "莫就口", "莫九口", "MojoCo", "mu jo co", "mu-jo-co"], "User requested physics simulator"),
+    ("resolve", [], "Solving/closing/parsing: resolve conflict, resolve issue, resolve PR comment, resolve symbol/path"),
+    ("reserve", [], "Allocating/keeping: reserve memory, reserved-memory, reserve space/slot"),
     ("Claude Code", [], "Mined from history"),
     ("OpenCode", ["Open Code"], "Mined from history"),
     ("sub-agent", [], "Mined from history (26x)"),
@@ -130,7 +132,26 @@ curated_terms = [
     ("zvisor.c", [], "Mined from history"),
 ]
 
-# Track existing terms so aliases never collide with another canonical term.
+# Remove conflicting cross-alias "Reserve" from "resolve" if auto-learned earlier.
+res_row = cur.execute(
+    "SELECT id, aliases FROM dictionary_terms WHERE profile_id = ? AND lower(term) = 'resolve'",
+    (profile_id,),
+).fetchone()
+if res_row:
+    rid, r_aliases_json = res_row
+    r_aliases = [a for a in json.loads(r_aliases_json or "[]") if a.lower() != "reserve"]
+    cur.execute(
+        "UPDATE dictionary_terms SET aliases = ?, note = ?, updated_at = ? WHERE profile_id = ? AND id = ?",
+        (
+            json.dumps(r_aliases, ensure_ascii=False),
+            "Solving/closing/parsing: resolve conflict, resolve issue, resolve PR comment, resolve symbol/path",
+            now_ms,
+            profile_id,
+            rid,
+        ),
+    )
+
+# Keep existing terms so aliases never collide with another canonical term.
 all_existing_terms = {
     r[0].lower()
     for r in cur.execute("SELECT term FROM dictionary_terms WHERE profile_id = ?", (profile_id,)).fetchall()
@@ -192,7 +213,7 @@ dict_cfg["speechContext"] = (
     "中英文混说，嵌入式虚拟化与系统软件研发："
     "Zephyr, ZVisor, QEMU, Hypervisor, KVM, U-Boot, Yocto, BitBake, Gerrit, "
     "RustSBI, OpenSBI, VirtIO, AUTOSAR, openEuler, RK3588, Rock-5B, K230, MFCP, "
-    "ProcessMission, MissionHub, DeepSeek Harness, T3 Code, SGLang, MuJoCo, AGENTS.md, CLAUDE.md, "
+    "ProcessMission, MissionHub, DeepSeek Harness, T3 Code, SGLang, MuJoCo, resolve, reserve, AGENTS.md, CLAUDE.md, "
     "Voxt, Typeless, 恺哥, 刘恺, 陈渝老师, 慕老师, 蒙老师, 吴伟老师, 金伟老师, 振辰, 洪全, 星绽, 洛导, 武所, 泽文, 声纹。"
 )
 dict_cfg["notes"] = (
@@ -225,6 +246,10 @@ dict_cfg["notes"] = (
     "| ProcessMission / MissionHub | Process Mission / Mission Hub |\n"
     "| RustSBI / VirtIO / ZVisor | Rust SBI / virt io / Z Visor |\n"
     "| MuJoCo | 木九口, 木就口, 莫就口, MojoCo, mu jo co |\n"
+    "\n## Contextual Disambiguation (`resolve` vs `reserve` vs `SOL`)\n"
+    "- **`resolve`**: use for solving, closing, or parsing (resolve conflict, resolve issue, resolve PR comment, resolve symbol/path/address, 解决/处理/解析).\n"
+    "- **`reserve`**: use for pre-allocating, reserving, or keeping (reserve memory, reserved-memory in DTS, reserve space/slot/bandwidth, 预留/保留).\n"
+    "- **`SOL`**: AI model codename only (e.g., SOL Ultra, SOL planning); never substitute `Sol` for `resolve` or `reserve`.\n"
 )
 
 cur.execute(
