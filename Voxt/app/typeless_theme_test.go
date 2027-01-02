@@ -1,9 +1,14 @@
 package main
 
 import (
+	"image/png"
+	"os"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/sgl-project/sglang-omni/Voxt/internal/activity"
+	"github.com/sgl-project/sglang-omni/Voxt/internal/i18n"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/settings"
 )
 
@@ -67,6 +72,75 @@ func TestTypelessCapsuleCompactGeometry(t *testing.T) {
 		}
 		if got.Radius != float32(typelessCapsuleH)/2 {
 			t.Fatalf("mode %s radius = %v, want %v", mode, got.Radius, float32(typelessCapsuleH)/2)
+		}
+	}
+}
+
+func TestTypelessHomeFitsSinglePage(t *testing.T) {
+	now := time.Date(2027, 1, 2, 12, 0, 0, 0, time.Local)
+	var log activity.Log
+	for ago := range 154 {
+		day := now.AddDate(0, 0, -ago)
+		if ago%7 == 0 {
+			continue
+		}
+		cnt := (ago*7)%40 + 1
+		for range cnt {
+			log.Add(day, activity.Result{Chars: 42, Spoken: 42, Audio: 10 * time.Second})
+		}
+	}
+	tr := i18n.NewTranslator("en")
+	act := buildHomeActivityViewState(tr, log, 0, now, homeUsage{}, "")
+	state := homeViewState{
+		KeepHistory: true,
+		Activity:    &act,
+		Shortcuts: []homeShortcutItemViewState{
+			{Label: "Dictate", Keys: []string{"Right ⌥"}},
+			{Label: "Translate", Keys: []string{"Fn", "Left ⇧"}},
+			{Label: "Ask anything", Keys: []string{"Fn", "Space"}},
+		},
+	}
+
+	const pageW, pageH = 565, 491
+	renderFn := func(c *ui.Context) {
+		th := *ui.LightTheme()
+		styleThemeTypeless(&th, settings.DefaultPalette)
+		c.SetTheme(&th)
+		ui.Column(c).Fill().Background(tok(&th).Bg).Children(func() {
+			homeTypelessPage(c, &state, nil)
+		})
+	}
+
+	tt := ui.NewTester(renderFn, pageW, pageH)
+	frames(tt)
+	moreRect, okMore := tt.Find("More")
+	if !okMore {
+		t.Fatalf("heatmap legend 'More' not found")
+	}
+	if moreRect.Y+moreRect.H > float32(pageH) {
+		t.Fatalf("heatmap legend overflows single page: bottom=%.1f > pageH=%d", moreRect.Y+moreRect.H, pageH)
+	}
+	scRect, okSC := tt.Find("Shortcuts")
+	insRect, okIns := tt.Find("Insights")
+	if !okSC || !okIns {
+		t.Fatalf("expected Shortcuts (%v) and Insights (%v) visible", okSC, okIns)
+	}
+	if scRect.X <= insRect.X+insRect.W {
+		t.Fatalf("Shortcuts rail wrapped below Insights instead of side-by-side: shortcuts=%+v insights=%+v", scRect, insRect)
+	}
+	if scRect.Y+scRect.H > float32(pageH) {
+		t.Fatalf("Shortcuts rail overflows single page: bottom=%.1f > pageH=%d", scRect.Y+scRect.H, pageH)
+	}
+
+	if outPath := os.Getenv("VOXT_TYPELESS_PREVIEW_PNG"); outPath != "" {
+		img := ui.Render(renderFn, pageW, pageH, 2)
+		f, err := os.Create(outPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		if err := png.Encode(f, img); err != nil {
+			t.Fatal(err)
 		}
 	}
 }

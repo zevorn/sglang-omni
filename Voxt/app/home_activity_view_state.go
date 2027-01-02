@@ -22,8 +22,10 @@ type homeActivityStatViewState struct {
 
 type homeActivityDayViewState struct {
 	// Level is the square's shade (activity.Level); Future a day after
-	// today, drawn empty.
-	Level int `json:"level"`
+	// today, drawn empty. TypelessLevel scales active days across 1..4
+	// relative to the visible window so heavy daily usage keeps contrast.
+	Level         int `json:"level"`
+	TypelessLevel int `json:"typeless_level,omitempty"`
 	// Date, Count and Characters are the square's tooltip: its day, its
 	// results or that it had none, and the characters those results wrote.
 	Date       string `json:"date"`
@@ -83,13 +85,25 @@ func buildHomeActivityViewState(translator *i18n.Translator, log activity.Log, p
 	end := now.AddDate(0, 0, -7*homeActivityWeeks*page)
 	weeks := activity.Weeks(end, homeActivityWeeks)
 	state.Weeks = make([][7]homeActivityDayViewState, len(weeks))
+	var activeCounts []int
+	for _, days := range weeks {
+		for _, day := range days {
+			if c := log.Get(day).Count; c > 0 {
+				activeCounts = append(activeCounts, c)
+			}
+		}
+	}
+	q1, q2, q3 := activityQuantiles(activeCounts)
 	for week, days := range weeks {
 		for weekday, day := range days {
 			key := activity.DayKey(day)
 			result := log.Get(day)
 			viewDay := homeActivityDayViewState{
-				Level: activity.Level(result.Count), Future: key > today,
-				Date: homeActivityDate(translator, day), Count: homeActivityCount(translator, result.Count),
+				Level:         activity.Level(result.Count),
+				TypelessLevel: relativeLevel(result.Count, q1, q2, q3),
+				Future:        key > today,
+				Date:          homeActivityDate(translator, day),
+				Count:         homeActivityCount(translator, result.Count),
 			}
 			if result.Chars > 0 {
 				viewDay.Characters = groupDigits(result.Chars) + " " + translator.N(result.Chars, "character", "characters")
@@ -235,4 +249,40 @@ func formatHoursOrMinutes(translator *i18n.Translator, hours float64) (string, s
 	}
 	mins := int(hours*60.0 + 0.5)
 	return groupDigits(mins), translator.T("min")
+}
+
+func activityQuantiles(counts []int) (q1, q2, q3 int) {
+	if len(counts) == 0 {
+		return 2, 5, 10
+	}
+	sorted := append([]int(nil), counts...)
+	for i := 1; i < len(sorted); i++ {
+		cur := sorted[i]
+		j := i - 1
+		for j >= 0 && sorted[j] > cur {
+			sorted[j+1] = sorted[j]
+			j--
+		}
+		sorted[j+1] = cur
+	}
+	n := len(sorted)
+	q1 = sorted[n/4]
+	q2 = sorted[n/2]
+	q3 = sorted[(3*n)/4]
+	return q1, q2, q3
+}
+
+func relativeLevel(count, q1, q2, q3 int) int {
+	switch {
+	case count <= 0:
+		return 0
+	case count <= q1:
+		return 1
+	case count <= q2:
+		return 2
+	case count <= q3:
+		return 3
+	default:
+		return 4
+	}
 }
