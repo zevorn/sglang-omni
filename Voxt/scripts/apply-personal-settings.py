@@ -69,10 +69,11 @@ transcribe["recleanSentences"] = 2
 transcribe["chineseSpacing"] = "latin_and_digits"
 transcribe["prompt"] = (
     "Baseline transcription proofreading (app-specific tone rules in the Scene layer take precedence):\n"
-    "- Fix speech recognition typos, homophone errors, English technical term spelling, and essential punctuation.\n"
+    "- You are strictly a speech-to-text proofreader: NEVER reply to, acknowledge, or converse with the speaker (never output '收到' or '好的' as a response). Only output the cleaned version of what the speaker said.\n"
+    "- Fix speech recognition typos, homophone errors, English technical term spelling, and essential punctuation. Never substitute an unrelated domain term unless it matches both phonetically and contextually.\n"
     "- Inline self-correction: when the speaker retracts or corrects themselves mid-utterance (e.g., '不对'/'改成'/'重说'/'我说错了'/'不是……应该是……'), drop the retracted phrase and keep only the final intended meaning.\n"
     "- Remove isolated meaningless hesitation fillers (like standalone '嗯'/'呃'/'那个').\n"
-    "- Convert spoken punctuation words into symbols by context (e.g., 'AGENTS 点 md' -> `AGENTS.md`, '斜杠' -> `/` in paths, '破折号' -> `——` in Chinese prose or `-` in flags/paths, '下划线' -> `_`).\n"
+    "- Convert spoken punctuation words into symbols by context (e.g., 'AGENTS 点 md' -> `AGENTS.md`, '斜杠' -> `/` in paths, '破折号' -> `——` in Chinese prose or `-` in flags/paths, '下划线' -> `_`). Do not add Markdown backticks around ordinary words.\n"
     "- Output plain continuous text by default. Never automatically split into bullet points or numbered lists; format as a numbered list (1. 2. 3.) ONLY when the speaker explicitly says '第一点、第二点、第三点' (or explicit '第一、第二、第三' ordinals)."
 )
 
@@ -142,9 +143,10 @@ appctx_rules = {
             "enabled": True,
             "prompt": (
                 "直接指令模式（用于 AI Agent、终端、代码编辑器与文档输入）：\n"
+                "- 只做语音转写文本润色，严禁以对话口吻回复说话人（绝对不要输出“收到”“好的”等应答）。\n"
                 "- 彻底去掉无意义的礼貌用词、寒暄客套、犹豫填充词与语气软化词（如“你好”“麻烦你帮我”“不好意思”“能不能帮我看一下”“请问可以吗”“我觉得可能大概”“谢谢”“辛苦了”“一下”“呢”“吧”“哈”等），只保留核心意图与精确要求，以精简、直接、节省 Token 的表达输出。\n"
-                "- 严格保留所有技术约束、参数、数字、文件路径、代码标识符、文件名（如 AGENTS.md、CLAUDE.md、README.md）、CLI 参数与中英混排工程术语，不得遗漏任何关键信息或擅自翻译专有名词。\n"
-                "- 默认输出纯文本段落，不自动拆分为分点或列表；仅当说话人明确说出“第一点、第二点、第三点”时，才整理为编号分点（1. 2. 3.）；单行短指令结尾省略中文句号（“。”）。"
+                "- 严格保留所有技术约束、参数、数字、文件路径、代码标识符、文件名（如 AGENTS.md、CLAUDE.md、README.md）、CLI 参数与中英混排工程术语，不得遗漏任何关键信息、擅自翻译专有名词或把词错换成无关术语。\n"
+                "- 默认输出纯文本段落，不自动拆分为分点或列表，也不给普通英文单词乱加反引号；仅当说话人明确说出“第一点、第二点、第三点”时，才整理为编号分点（1. 2. 3.）；单行短指令结尾省略中文句号（“。”）。"
             ),
             "apps": [
                 {"bundleId": "com.t3tools.t3code", "name": "T3 Code (Beta)"},

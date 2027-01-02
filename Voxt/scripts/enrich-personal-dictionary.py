@@ -25,13 +25,30 @@ if not prof_row:
 profile_id = prof_row[0]
 now_ms = int(time.time() * 1000)
 
-# Clean duplicate typo entry "Kk 战平台" by folding it into "KK对战平台".
-typo_row = cur.execute(
-    "SELECT id FROM dictionary_terms WHERE profile_id = ? AND term = 'Kk 战平台'",
-    (profile_id,),
-).fetchone()
-if typo_row:
-    cur.execute("DELETE FROM dictionary_terms WHERE profile_id = ? AND id = ?", (profile_id, typo_row[0]))
+# Clean duplicate/typo terms imported from earlier history that conflict with canonical entries.
+junk_terms = [
+    "Kk 战平台",
+    "Cloud Code",
+    "ARMM64 EL2",
+    "humainze",
+    "Humanfia",
+    "KeiLC51",
+    "Zevisor",
+    "uboot",
+    "FrameVkernel",
+    "virt I/O console",
+]
+for bad in junk_terms:
+    cur.execute(
+        "DELETE FROM dictionary_terms WHERE profile_id = ? AND term = ?",
+        (profile_id, bad),
+    )
+
+# Normalize capitalization of DeepSeek Harness.
+cur.execute(
+    "UPDATE dictionary_terms SET term = 'DeepSeek Harness', updated_at = ? WHERE profile_id = ? AND term = 'Deepseek Harness'",
+    (now_ms, profile_id),
+)
 
 # Canonical terms mined from 20,442 real history entries with verified aliases.
 # Format: (canonical_term, aliases_to_ensure, note)
@@ -71,7 +88,15 @@ curated_terms = [
     ("ZVisor", ["Z Visor", "z-visor"], "Mined from history"),
     ("MissionHub", ["Mission Hub", "mission-hub"], "Mined from history"),
     ("ProcessMission", ["Process Mission", "process-mission"], "Mined from history"),
-    ("Deepseek Harness", ["deep seek harness"], "Mined from history"),
+    ("DeepSeek Harness", ["deep seek harness"], "Mined from history"),
+    ("Keil", [], "ARM / MCS-51 / MCS-251 embedded IDE and compiler toolchain"),
+    ("Keil MDK", ["MDK Kill", "MDK kill"], "ARM Microcontroller Development Kit"),
+    ("Keil Studio", ["Kill Studio", "MDK Kill Studio"], "ARM Keil Studio IDE"),
+    ("Keil C51", ["KeiLC51", "Kill C51"], "Keil C51 compiler for MCS-51"),
+    ("MDK", [], "ARM Keil MDK"),
+    ("ARM64 EL2", ["ARMM64 EL2"], "Cleaned typo"),
+    ("Humanize", ["humainze", "Humanfia"], "Cleaned typo"),
+    ("VirtIO console", ["virt I/O console"], "Cleaned casing"),
     ("CLAUDE.md", ["cloud.md", "claude 点 md"], "Mined from history"),
     ("AGENTS.md", ["agents 点 md", "agents 点 d", "a 政", "A 政策 DMD", "agent.md"], "Mined from history"),
     ("rock-5b", ["Rock 5B", "rock5b"], "Mined from history"),
@@ -212,6 +237,7 @@ dict_cfg["autoLearnAll"] = True
 dict_cfg["speechContext"] = (
     "中英文混说，嵌入式虚拟化与系统软件研发："
     "Zephyr, ZVisor, QEMU, Hypervisor, KVM, U-Boot, Yocto, BitBake, Gerrit, "
+    "Keil, Keil MDK, Keil Studio, Keil C51, MCS-51, MCS-251, "
     "RustSBI, OpenSBI, VirtIO, AUTOSAR, openEuler, RK3588, Rock-5B, K230, MFCP, "
     "ProcessMission, MissionHub, DeepSeek Harness, T3 Code, SGLang, MuJoCo, resolve, reserve, AGENTS.md, CLAUDE.md, "
     "Voxt, Typeless, 恺哥, 刘恺, 陈渝老师, 慕老师, 蒙老师, 吴伟老师, 金伟老师, 振辰, 洪全, 星绽, 洛导, 武所, 泽文, 声纹。"
@@ -220,6 +246,7 @@ dict_cfg["notes"] = (
     "## Speaker Domain Context\n"
     "- Systems, virtualization, embedded Linux, RISC-V/ARM64, and AI agent tooling engineer.\n"
     "- Frequent core terms: `Zephyr`, `ZVisor`, `QEMU`, `Hypervisor`, `KVM`, `U-Boot`, `Yocto`, `BitBake`, "
+    "`Keil`, `Keil MDK`, `Keil Studio`, `Keil C51`, `MCS-51`, `MCS-251`, "
     "`Gerrit`, `RustSBI`, `OpenSBI`, `VirtIO`, `AUTOSAR`, `openEuler`, `RK3588`, `Rock-5B`, `K230`, `MFCP`, "
     "`cosim-gpu`, `vCPU`, `pCPU`, `MMIO`, `DTS`, `DTB`, `DCO`, `ProcessMission`, `MissionHub`, "
     "`DeepSeek Harness`, `T3 Code`, `SGLang`, `MuJoCo`, `Voxt`, `Typeless`.\n\n"
@@ -246,10 +273,12 @@ dict_cfg["notes"] = (
     "| ProcessMission / MissionHub | Process Mission / Mission Hub |\n"
     "| RustSBI / VirtIO / ZVisor | Rust SBI / virt io / Z Visor |\n"
     "| MuJoCo | 木九口, 木就口, 莫就口, MojoCo, mu jo co |\n"
-    "\n## Contextual Disambiguation (`resolve` vs `reserve` vs `SOL`)\n"
+    "\n## Contextual Disambiguation (`resolve` vs `reserve` vs `SOL`, `Keil` vs `kill` vs `K230`)\n"
     "- **`resolve`**: use for solving, closing, or parsing (resolve conflict, resolve issue, resolve PR comment, resolve symbol/path/address, 解决/处理/解析).\n"
     "- **`reserve`**: use for pre-allocating, reserving, or keeping (reserve memory, reserved-memory in DTS, reserve space/slot/bandwidth, 预留/保留).\n"
     "- **`SOL`**: AI model codename only (e.g., SOL Ultra, SOL planning); never substitute `Sol` for `resolve` or `reserve`.\n"
+    "- **`Keil`** (`Keil MDK`, `Keil Studio`, `Keil C51`): embedded IDE/compiler toolchain (ARM, MCU, MCS-51, MCS-251, MDK); when ASR outputs `kill`, `KAI`, or `keill` in embedded/IDE/MCU/MCS-51/MCS-251/MDK context, correct it to `Keil`. Keep `kill` ONLY for process termination (e.g., kill process/task). Never substitute `K230` for `Keil` or `kill`.\n"
+    "- **`K230`**: Canaan RISC-V SoC chip only; never use `K230` unless the speaker actually said K230 / K 230.\n"
 )
 
 cur.execute(
