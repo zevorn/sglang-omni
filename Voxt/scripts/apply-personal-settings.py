@@ -63,7 +63,7 @@ transcribe["asr"] = "asr.accurate"
 transcribe["llm"] = "deepseek"
 transcribe["enhance"] = True
 transcribe["cleanup"] = False
-transcribe["structure"] = True
+transcribe["structure"] = False
 transcribe["cleanByTurn"] = True
 transcribe["recleanSentences"] = 2
 transcribe["chineseSpacing"] = "latin_and_digits"
@@ -73,7 +73,7 @@ transcribe["prompt"] = (
     "- Inline self-correction: when the speaker retracts or corrects themselves mid-utterance (e.g., '不对'/'改成'/'重说'/'我说错了'/'不是……应该是……'), drop the retracted phrase and keep only the final intended meaning.\n"
     "- Remove isolated meaningless hesitation fillers (like standalone '嗯'/'呃'/'那个').\n"
     "- Convert spoken punctuation words into symbols by context (e.g., 'AGENTS 点 md' -> `AGENTS.md`, '斜杠' -> `/` in paths, '破折号' -> `——` in Chinese prose or `-` in flags/paths, '下划线' -> `_`).\n"
-    "- Format as numbered or bulleted lists when the speaker enumerates multiple points."
+    "- Output plain continuous text by default. Never automatically split into bullet points or numbered lists; format as a numbered list (1. 2. 3.) ONLY when the speaker explicitly says '第一点、第二点、第三点' (or explicit '第一、第二、第三' ordinals)."
 )
 
 meeting = features.setdefault("meeting", {})
@@ -144,7 +144,7 @@ appctx_rules = {
                 "直接指令模式（用于 AI Agent、终端、代码编辑器与文档输入）：\n"
                 "- 彻底去掉无意义的礼貌用词、寒暄客套、犹豫填充词与语气软化词（如“你好”“麻烦你帮我”“不好意思”“能不能帮我看一下”“请问可以吗”“我觉得可能大概”“谢谢”“辛苦了”“一下”“呢”“吧”“哈”等），只保留核心意图与精确要求，以精简、直接、节省 Token 的表达输出。\n"
                 "- 严格保留所有技术约束、参数、数字、文件路径、代码标识符、文件名（如 AGENTS.md、CLAUDE.md、README.md）、CLI 参数与中英混排工程术语，不得遗漏任何关键信息或擅自翻译专有名词。\n"
-                "- 包含多项要求时整理为清晰精炼的分点；单行短指令结尾省略中文句号（“。”）。"
+                "- 默认输出纯文本段落，不自动拆分为分点或列表；仅当说话人明确说出“第一点、第二点、第三点”时，才整理为编号分点（1. 2. 3.）；单行短指令结尾省略中文句号（“。”）。"
             ),
             "apps": [
                 {"bundleId": "com.t3tools.t3code", "name": "T3 Code (Beta)"},
